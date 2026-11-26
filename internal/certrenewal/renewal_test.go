@@ -217,7 +217,7 @@ func TestDetectCertbotFailing(t *testing.T) {
 	if i.GetReload() != "nginx" {
 		t.Errorf("nginx использует файл линии: %q", i.GetReload())
 	}
-	if a := Attrs(i); a["renewal_status"] != "FAILING" || a["renewal_manager"] != "CERTBOT" || a["renewal_scheduler"] != "certbot.timer" || a["renewal_error"] == "" {
+	if a := Attrs(i); a["renewal_status"] != "FAILING" || a["renewal_manager"] != "CERTBOT" || a["renewal_scheduler"] != "certbot.timer" || a["renewal_error"] == "" || a["renewal_actionable"] != "1" {
 		t.Errorf("атрибуты события: %v", a)
 	}
 }

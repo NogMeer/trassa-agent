@@ -357,5 +357,8 @@ func Attrs(i *agentv1.CertRenewalInfo) map[string]string {
 	if i.GetServedStale() {
 		m["renewal_stale"] = "1"
 	}
+	if i.GetActionable() {
+		m["renewal_actionable"] = "1"
+	}
 	return m
 }
