@@ -24,6 +24,7 @@ import (
 	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/dockerapi"
 	"github.com/NogMeer/trassa-agent/internal/fsutil"
 	"github.com/NogMeer/trassa-agent/internal/metrics"
@@ -45,6 +46,8 @@ type System struct {
 	Detector *Detector
 	// RootUID — uid владельца системных файлов: 0, в тестах — uid того, кто запускает тест.
 	RootUID int
+	// CertRenewal — кто продлевает сертификат (CERT_EXPIRING, CERT_EXPIRED); nil — без сведений.
+	CertRenewal *certrenewal.Env
 }
 
 // Real — система, на которой работает помощник.

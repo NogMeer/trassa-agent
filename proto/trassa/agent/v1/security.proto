@@ -33,6 +33,8 @@ message CheckResult {
   string evidence = 4;
   // Для ERROR: TIMEOUT, UNSUPPORTED, READ_FAILED.
   string error = 5;
+  // CERT_EXPIRING и CERT_EXPIRED (FAIL): кто продлевает сертификат и в каком состоянии продление.
+  CertRenewalInfo cert_renewal = 6;
 }
 
 // Слушающий сокет.
@@ -287,19 +289,99 @@ message DiskCleanupResult {
   uint64 total_bytes = 4;
 }
 
-// cert.renew (E18, CHANGE, rollback CONFIG): сертификат certbot по имени (--cert-name).
+// Кто продлевает сертификат (E10, решения панели — decisions/E10-cert-renewal.md).
+enum CertRenewalManager {
+  CERT_RENEWAL_MANAGER_UNSPECIFIED = 0;
+  CERT_RENEWAL_MANAGER_CERTBOT = 1;
+  CERT_RENEWAL_MANAGER_ACME_SH = 2;
+  // Встроенный ACME веб-сервера: Caddy и Traefik продлевают сами.
+  CERT_RENEWAL_MANAGER_CADDY = 3;
+  CERT_RENEWAL_MANAGER_TRAEFIK = 4;
+  // Caddy прокси Trassa (E17).
+  CERT_RENEWAL_MANAGER_TRASSA_PROXY = 5;
+  // Не ACME-издатель (платный или самоподписанный): продление вручную у издателя.
+  CERT_RENEWAL_MANAGER_MANUAL = 6;
+}
+
+enum CertRenewalStatus {
+  // Не удалось определить.
+  CERT_RENEWAL_STATUS_UNSPECIFIED = 0;
+  // Продление настроено, последняя попытка без ошибки (или попыток ещё не было).
+  CERT_RENEWAL_STATUS_ACTIVE = 1;
+  // Настроено, но последняя попытка закончилась ошибкой (last_error).
+  CERT_RENEWAL_STATUS_FAILING = 2;
+  // Менеджер найден, но ничто его не запускает (таймер выключен, cron нет) или продление им невозможно (note).
+  CERT_RENEWAL_STATUS_NOT_CONFIGURED = 3;
+  // Продление вручную у издателя.
+  CERT_RENEWAL_STATUS_MANUAL = 4;
+}
+
+// Состояние автопродления сертификата. Определяется только чтением: файлы, systemctl show, certbot certificates.
+message CertRenewalInfo {
+  CertRenewalManager manager = 1;
+  CertRenewalStatus status = 2;
+  // Имя у менеджера: --cert-name certbot, домен acme.sh. Строгое выражение имени, иначе пусто.
+  string name = 3;
+  // Что запускает продление: certbot.timer, snap.certbot.renew.timer, /etc/cron.d/certbot, crontab root; пусто — ничего.
+  string scheduler = 4;
+  // Когда выпущен текущий сертификат (NotBefore); 0 — неизвестно.
+  int64 last_renewal_ms = 5;
+  // Последняя попытка продления этого сертификата (журнал certbot); 0 — неизвестно.
+  int64 last_attempt_ms = 6;
+  // Ошибка последней попытки: одна строка до 300 знаков через фильтр секретов.
+  string last_error = 7;
+  // Организация издателя.
+  string issuer = 8;
+  // Веб-сервер, уверенно использующий файл сертификата (его перечитает cert.renew с reload_web_server): "nginx" или пусто.
+  string reload = 9;
+  // Пояснение для человека (например, «способ проверки manual без хука»), до 300 знаков.
+  string note = 10;
+  // Менеджер уже выпустил новый сертификат, а сервер отдаёт прежний — веб-сервер не перечитал файл.
+  bool served_stale = 11;
+  // Продление кнопкой возможно: certbot или acme.sh в /root, файлы принадлежат root.
+  bool actionable = 12;
+}
+
+// cert.renew (E18, CHANGE, rollback CONFIG): certbot по имени (--cert-name) или acme.sh в /root (--renew -d).
 message CertRenewParams {
   string domain = 1;
+  // UNSPECIFIED и CERTBOT — certbot; ACME_SH — acme.sh из /root/.acme.sh (возможность cert.renew.acme_sh).
+  CertRenewalManager manager = 2;
+  // После продления, если сервер отдаёт прежний сертификат и nginx уверенно использует этот файл: nginx -t, затем
+  // systemctl reload nginx (возможность cert.renew.reload).
+  bool reload_web_server = 3;
+}
+
+// cert.autorenew (E10, CHANGE, rollback NONE — включение таймера и cron идемпотентно). certbot: проверка
+// `certbot renew --dry-run --cert-name <имя>`, затем certbot.timer (snap.certbot.renew.timer) enable --now, без
+// таймера — файл /etc/cron.d/trassa-certbot. acme.sh (только /root/.acme.sh): `acme.sh --install-cronjob`.
+message CertAutorenewParams {
+  CertRenewalManager manager = 1;
+  string name = 2;
+}
+
+message CertAutorenewResult {
+  CertRenewalManager manager = 1;
+  // Что теперь запускает продление.
+  string scheduler = 2;
+  // Уже было включено: ничего не менялось.
+  bool already_enabled = 3;
+  // certbot renew --dry-run прошёл.
+  bool dry_run_ok = 4;
 }
 
 message CertRenewResult {
   int64 not_after_before_ms = 1;
   int64 not_after_ms = 2;
   string issuer = 3;
-  // "certbot".
+  // "certbot" или "acme.sh".
   string manager = 4;
   // TLS на 127.0.0.1:443 с SNI = domain отдаёт новый сертификат (сведения; на итог не влияет).
   bool served_new = 5;
+  // reload_web_server: веб-сервер перечитал сертификат ("nginx"); пусто — не перезагружался.
+  string reloaded = 6;
+  // Почему не перезагружался или ошибка nginx -t (до 300 знаков, через фильтр секретов).
+  string reload_note = 7;
 }
 
 // ---------- Блок C: детектор ----------

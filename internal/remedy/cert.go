@@ -18,6 +18,7 @@ import (
 	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/fsutil"
 )
 
@@ -32,10 +33,20 @@ const (
 // certNameRe — имя сертификата certbot: имя хоста, к нему certbot дописывает -0001 и т. п.
 var certNameRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$`)
 
-// ValidateCertRenew — cert.renew.
+// ValidateCertRenew — cert.renew: certbot по имени линии или acme.sh (/root) по домену.
 func ValidateCertRenew(p *agentv1.CertRenewParams) error {
-	if d := p.GetDomain(); len(d) > 253 || !certNameRe.MatchString(d) {
-		return fmt.Errorf("domain %q: имя сертификата certbot", d)
+	d := p.GetDomain()
+	switch p.GetManager() {
+	case agentv1.CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED, agentv1.CertRenewalManager_CERT_RENEWAL_MANAGER_CERTBOT:
+		if len(d) > 253 || !certNameRe.MatchString(d) {
+			return fmt.Errorf("domain %q: имя сертификата certbot", d)
+		}
+	case agentv1.CertRenewalManager_CERT_RENEWAL_MANAGER_ACME_SH:
+		if len(d) > 253 || !certrenewal.AcmeNameRe.MatchString(d) {
+			return fmt.Errorf("domain %q: домен acme.sh", d)
+		}
+	default:
+		return errors.New("manager: CERTBOT или ACME_SH")
 	}
 	return nil
 }
@@ -46,32 +57,57 @@ var certFiles = []string{"cert.pem", "chain.pem", "fullchain.pem", "privkey.pem"
 // notAfter — срок и издатель сертификата live/<имя>/cert.pem. Ссылка обязана вести в archive/<имя>/: иначе
 // чтение от root по подставленной ссылке.
 func (e *Env) notAfter(name string) (time.Time, string, error) {
+	c, err := e.certOf(name)
+	if err != nil {
+		return time.Time{}, "", err
+	}
+	return c.NotAfter, c.Issuer.CommonName, nil
+}
+
+// certOf — сертификат live/<имя>/cert.pem (через archive/<имя>/).
+func (e *Env) certOf(name string) (*x509.Certificate, error) {
 	link := e.path(filepath.Join(leLive, name, "cert.pem"))
 	target, err := os.Readlink(link)
 	if err != nil {
-		return time.Time{}, "", fmt.Errorf("%w: %s", ErrCertNotFound, name)
+		return nil, fmt.Errorf("%w: %s", ErrCertNotFound, name)
 	}
 	if err := archiveTarget(name, "cert.pem", target); err != nil {
-		return time.Time{}, "", err
+		return nil, err
 	}
 	f, err := fsutil.OpenNoFollow(e.path(filepath.Join(leDir, "archive", name, filepath.Base(target))), os.O_RDONLY)
 	if err != nil {
-		return time.Time{}, "", fmt.Errorf("%w: %v", ErrCertNotFound, err)
+		return nil, fmt.Errorf("%w: %v", ErrCertNotFound, err)
 	}
 	defer f.Close()
 	raw, err := io.ReadAll(io.LimitReader(f, maxCertPEM))
 	if err != nil {
-		return time.Time{}, "", err
+		return nil, err
 	}
 	b, _ := pem.Decode(raw)
 	if b == nil || b.Type != "CERTIFICATE" {
-		return time.Time{}, "", fmt.Errorf("%w: %s не PEM", ErrCertNotFound, name)
+		return nil, fmt.Errorf("%w: %s не PEM", ErrCertNotFound, name)
 	}
 	c, err := x509.ParseCertificate(b.Bytes)
 	if err != nil {
-		return time.Time{}, "", fmt.Errorf("%w: %v", ErrCertNotFound, err)
+		return nil, fmt.Errorf("%w: %v", ErrCertNotFound, err)
 	}
-	return c.NotAfter, c.Issuer.CommonName, nil
+	return c, nil
+}
+
+// RenewalAttrs — сведения о продлении для события cert.expiring (атрибуты renewal_*); без Renewal — пусто.
+func (e *Env) RenewalAttrs(ctx context.Context, name string) map[string]string {
+	if e.Renewal == nil {
+		return nil
+	}
+	c, _ := e.certOf(name)
+	t := certrenewal.TargetOf(c, "", "")
+	t.CertbotName = name
+	if e.Served != nil {
+		if s, err := e.Served(ctx, name); err == nil && s != nil {
+			t.Cert = s // отдаётся прежний — served_stale
+		}
+	}
+	return certrenewal.Attrs(e.Renewal.Detect(ctx, t))
 }
 
 // archiveTarget — цель ссылки live/<имя>/<файл>: ../../archive/<имя>/<файл без .pem>N.pem.

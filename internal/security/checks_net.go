@@ -5,6 +5,7 @@ package security
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"net/netip"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/metrics"
 )
 
@@ -199,12 +201,20 @@ func checkCerts(ctx context.Context, s *Scan, expired bool) []Finding {
 		ev := fmt.Sprintf("%s: сертификат %s действует до %s", sub, name, c.NotAfter.UTC().Format("2006-01-02"))
 		switch {
 		case expired && left <= 0:
-			out = append(out, fail(sub, ev))
+			out = append(out, s.withRenewal(ctx, fail(sub, ev), c, l))
 		case !expired && left > 0 && left < certWarnDays*24*time.Hour:
-			out = append(out, fail(sub, ev+fmt.Sprintf(" (осталось %d дн.)", int(left.Hours()/24))))
+			out = append(out, s.withRenewal(ctx, fail(sub, ev+fmt.Sprintf(" (осталось %d дн.)", int(left.Hours()/24))), c, l))
 		case left > 0 || expired:
 			out = append(out, pass(sub, ev))
 		}
 	}
 	return out
+}
+
+// withRenewal — к находке о сроке сертификата: кто его продлевает и в каком состоянии продление (только чтение).
+func (s *Scan) withRenewal(ctx context.Context, f Finding, c *x509.Certificate, l *agentv1.Listener) Finding {
+	if s.sys.CertRenewal != nil {
+		f.CertRenewal = s.sys.CertRenewal.Detect(ctx, certrenewal.TargetOf(c, l.GetProcess(), l.GetContainer()))
+	}
+	return f
 }

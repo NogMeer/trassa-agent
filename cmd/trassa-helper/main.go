@@ -31,6 +31,7 @@ import (
 	"github.com/NogMeer/trassa-agent/internal/access"
 	"github.com/NogMeer/trassa-agent/internal/autorollback"
 	"github.com/NogMeer/trassa-agent/internal/backup"
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/config"
 	"github.com/NogMeer/trassa-agent/internal/deploy"
 	"github.com/NogMeer/trassa-agent/internal/dockerapi"
@@ -432,7 +433,10 @@ func ensureProbeUser(ctx context.Context) error {
 
 func remedyEnv(p config.Paths, sec *security.System) *remedy.Env {
 	d := deployEnv(p)
-	return &remedy.Env{Root: "/", Run: backup.RunCommand, Docker: &dockerapi.Client{},
+	// Кто продлевает сертификаты: одно на скан (CERT_EXPIRING), события cert.expiring и операции cert.*.
+	renewal := &certrenewal.Env{Root: "/", Run: certrenewal.Exec, ProxyHosts: d.ProxyHosts}
+	sec.CertRenewal = renewal
+	return &remedy.Env{Root: "/", Run: backup.RunCommand, Docker: &dockerapi.Client{}, Renewal: renewal,
 		ProxyHosts: d.ProxyHosts, TrassaImages: d.ReleaseImages,
 		Free: func(path string) (uint64, uint64, error) {
 			fs, err := metrics.New().Statfs(path)

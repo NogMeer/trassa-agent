@@ -283,7 +283,7 @@ func threshold(days int) int {
 }
 
 // Certs — события cert.expiring: при переходе через порог и снятие после продления.
-func (w *Watcher) Certs() []*agentv1.Event {
+func (w *Watcher) Certs(ctx context.Context) []*agentv1.Event {
 	if w.certs == nil {
 		w.certs = map[string]int{}
 	}
@@ -312,6 +312,10 @@ func (w *Watcher) Certs() []*agentv1.Event {
 				sev = agentv1.EventSeverity_EVENT_SEVERITY_CRIT
 			}
 			attrs["state"], attrs["threshold"] = "firing", strconv.Itoa(t)
+			// Кто продлевает и что с продлением — инцидент говорит фактами, а не «проверьте автопродление».
+			for k, v := range w.Env.RenewalAttrs(ctx, name) {
+				attrs[k] = v
+			}
 			out = append(out, event(EventCertExpiring, sev, now, "срок сертификата подходит к концу", attrs))
 			w.certs[name] = t
 		}
@@ -340,7 +344,7 @@ func (w *Watcher) Run(ctx context.Context, every, certEvery time.Duration, push 
 		}
 		if time.Since(lastCerts) >= certEvery {
 			lastCerts = time.Now()
-			for _, ev := range w.Certs() {
+			for _, ev := range w.Certs(ctx) {
 				push(ev)
 			}
 		}

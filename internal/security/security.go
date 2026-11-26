@@ -46,6 +46,8 @@ type Finding struct {
 	State    agentv1.CheckState
 	Evidence string
 	Error    string
+	// CertRenewal — CERT_EXPIRING и CERT_EXPIRED: кто продлевает сертификат.
+	CertRenewal *agentv1.CertRenewalInfo
 }
 
 func pass(subject, ev string) Finding {
@@ -124,7 +126,7 @@ func Run(ctx context.Context, sys *System, p *agentv1.SecurityScanParams) *agent
 		for _, f := range runOne(ctx, s, c) {
 			res.Checks = append(res.Checks, &agentv1.CheckResult{
 				Code: code, Subject: clip(redact.String(f.Subject), 200), State: f.State,
-				Evidence: clip(redact.String(f.Evidence), MaxEvidence), Error: f.Error,
+				Evidence: clip(redact.String(f.Evidence), MaxEvidence), Error: f.Error, CertRenewal: f.CertRenewal,
 			})
 		}
 	}

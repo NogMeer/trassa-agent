@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/dockerapi"
 )
 
@@ -57,6 +58,9 @@ type Env struct {
 	Served func(ctx context.Context, name string) (*x509.Certificate, error)
 	// PackagesBusy — держатель блокировки пакетов (пусто — свободно).
 	PackagesBusy func(ctx context.Context) string
+	// Renewal — кто продлевает сертификат (события cert.expiring, cert.autorenew, acme.sh и перечитывание nginx в
+	// cert.renew); nil — без этих сведений и действий.
+	Renewal *certrenewal.Env
 }
 
 func (e *Env) path(p string) string { return filepath.Join(e.Root, p) }

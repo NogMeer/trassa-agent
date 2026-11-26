@@ -464,18 +464,18 @@ func TestWatcher(t *testing.T) {
 
 	// Сертификаты: пороги 30, 14, 7 по одному разу, снятие после продления.
 	certTree(t, e.Root, "a.example.com", 1, c.t.Add(20*24*time.Hour))
-	if ev := w.Certs(); len(ev) != 1 || ev[0].GetAttributes()["threshold"] != "30" || ev[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_WARN {
+	if ev := w.Certs(context.Background()); len(ev) != 1 || ev[0].GetAttributes()["threshold"] != "30" || ev[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_WARN {
 		t.Fatalf("30: %v", ev)
 	}
-	if ev := w.Certs(); len(ev) != 0 {
+	if ev := w.Certs(context.Background()); len(ev) != 0 {
 		t.Fatalf("повтор: %v", ev)
 	}
 	c.t = c.t.Add(15 * 24 * time.Hour)
-	if ev := w.Certs(); len(ev) != 1 || ev[0].GetAttributes()["threshold"] != "7" || ev[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_CRIT {
+	if ev := w.Certs(context.Background()); len(ev) != 1 || ev[0].GetAttributes()["threshold"] != "7" || ev[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_CRIT {
 		t.Fatalf("7: %v", ev)
 	}
 	certTree(t, e.Root, "a.example.com", 2, c.t.Add(90*24*time.Hour))
-	if ev := w.Certs(); len(ev) != 1 || ev[0].GetAttributes()["state"] != "resolved" {
+	if ev := w.Certs(context.Background()); len(ev) != 1 || ev[0].GetAttributes()["state"] != "resolved" {
 		t.Fatalf("продлён: %v", ev)
 	}
 }

@@ -4,6 +4,8 @@ package ops
 
 import (
 	"errors"
+
+	"github.com/NogMeer/trassa-agent/internal/certrenewal"
 	"github.com/NogMeer/trassa-agent/internal/remedy"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
@@ -23,6 +25,7 @@ const (
 	TypeServiceStart        = "service.start"
 	TypeDiskCleanup         = "disk.cleanup"
 	TypeCertRenew           = "cert.renew"
+	TypeCertAutorenew       = "cert.autorenew"
 	TypeBaselineAccept      = "security.baseline.accept"
 )
 
@@ -104,6 +107,14 @@ func securitySpecs() []Spec {
 			Type: TypeCertRenew, Class: Change, Rollback: agentv1.RollbackKind_ROLLBACK_KIND_CONFIG,
 			match:    func(p *agentv1.OperationParams) bool { return p.GetCertRenew() != nil },
 			Validate: func(b *agentv1.OperationBody) error { return remedy.ValidateCertRenew(b.GetParams().GetCertRenew()) },
+		},
+		// E10: включить автопродление certbot или acme.sh; таймер и cron идемпотентны — отката нет.
+		{
+			Type: TypeCertAutorenew, Class: Change, Rollback: agentv1.RollbackKind_ROLLBACK_KIND_NONE,
+			match: func(p *agentv1.OperationParams) bool { return p.GetCertAutorenew() != nil },
+			Validate: func(b *agentv1.OperationBody) error {
+				return certrenewal.ValidateAutorenew(b.GetParams().GetCertAutorenew())
+			},
 		},
 		{
 			Type: TypeFirewallPlan, Class: Read, Rollback: agentv1.RollbackKind_ROLLBACK_KIND_NONE,

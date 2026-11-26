@@ -54,7 +54,7 @@ func TestHelloCapabilitiesE18(t *testing.T) {
 	for _, c := range caps {
 		have[c] = true
 	}
-	for _, want := range []string{"service.start", "disk.cleanup", "cert.renew", "service.restart", "service.restart.container"} {
+	for _, want := range []string{"service.start", "disk.cleanup", "cert.renew", "cert.autorenew", "cert.renew.acme_sh", "cert.renew.reload", "service.restart", "service.restart.container"} {
 		if !have[want] {
 			t.Errorf("нет %s в %v", want, caps)
 		}

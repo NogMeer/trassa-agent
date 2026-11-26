@@ -498,6 +498,131 @@ func (DiskCleanupCategory) EnumDescriptor() ([]byte, []int) {
 	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{8}
 }
 
+// Кто продлевает сертификат (E10, решения панели — decisions/E10-cert-renewal.md).
+type CertRenewalManager int32
+
+const (
+	CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED CertRenewalManager = 0
+	CertRenewalManager_CERT_RENEWAL_MANAGER_CERTBOT     CertRenewalManager = 1
+	CertRenewalManager_CERT_RENEWAL_MANAGER_ACME_SH     CertRenewalManager = 2
+	// Встроенный ACME веб-сервера: Caddy и Traefik продлевают сами.
+	CertRenewalManager_CERT_RENEWAL_MANAGER_CADDY   CertRenewalManager = 3
+	CertRenewalManager_CERT_RENEWAL_MANAGER_TRAEFIK CertRenewalManager = 4
+	// Caddy прокси Trassa (E17).
+	CertRenewalManager_CERT_RENEWAL_MANAGER_TRASSA_PROXY CertRenewalManager = 5
+	// Не ACME-издатель (платный или самоподписанный): продление вручную у издателя.
+	CertRenewalManager_CERT_RENEWAL_MANAGER_MANUAL CertRenewalManager = 6
+)
+
+// Enum value maps for CertRenewalManager.
+var (
+	CertRenewalManager_name = map[int32]string{
+		0: "CERT_RENEWAL_MANAGER_UNSPECIFIED",
+		1: "CERT_RENEWAL_MANAGER_CERTBOT",
+		2: "CERT_RENEWAL_MANAGER_ACME_SH",
+		3: "CERT_RENEWAL_MANAGER_CADDY",
+		4: "CERT_RENEWAL_MANAGER_TRAEFIK",
+		5: "CERT_RENEWAL_MANAGER_TRASSA_PROXY",
+		6: "CERT_RENEWAL_MANAGER_MANUAL",
+	}
+	CertRenewalManager_value = map[string]int32{
+		"CERT_RENEWAL_MANAGER_UNSPECIFIED":  0,
+		"CERT_RENEWAL_MANAGER_CERTBOT":      1,
+		"CERT_RENEWAL_MANAGER_ACME_SH":      2,
+		"CERT_RENEWAL_MANAGER_CADDY":        3,
+		"CERT_RENEWAL_MANAGER_TRAEFIK":      4,
+		"CERT_RENEWAL_MANAGER_TRASSA_PROXY": 5,
+		"CERT_RENEWAL_MANAGER_MANUAL":       6,
+	}
+)
+
+func (x CertRenewalManager) Enum() *CertRenewalManager {
+	p := new(CertRenewalManager)
+	*p = x
+	return p
+}
+
+func (x CertRenewalManager) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CertRenewalManager) Descriptor() protoreflect.EnumDescriptor {
+	return file_trassa_agent_v1_security_proto_enumTypes[9].Descriptor()
+}
+
+func (CertRenewalManager) Type() protoreflect.EnumType {
+	return &file_trassa_agent_v1_security_proto_enumTypes[9]
+}
+
+func (x CertRenewalManager) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CertRenewalManager.Descriptor instead.
+func (CertRenewalManager) EnumDescriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{9}
+}
+
+type CertRenewalStatus int32
+
+const (
+	// Не удалось определить.
+	CertRenewalStatus_CERT_RENEWAL_STATUS_UNSPECIFIED CertRenewalStatus = 0
+	// Продление настроено, последняя попытка без ошибки (или попыток ещё не было).
+	CertRenewalStatus_CERT_RENEWAL_STATUS_ACTIVE CertRenewalStatus = 1
+	// Настроено, но последняя попытка закончилась ошибкой (last_error).
+	CertRenewalStatus_CERT_RENEWAL_STATUS_FAILING CertRenewalStatus = 2
+	// Менеджер найден, но ничто его не запускает (таймер выключен, cron нет) или продление им невозможно (note).
+	CertRenewalStatus_CERT_RENEWAL_STATUS_NOT_CONFIGURED CertRenewalStatus = 3
+	// Продление вручную у издателя.
+	CertRenewalStatus_CERT_RENEWAL_STATUS_MANUAL CertRenewalStatus = 4
+)
+
+// Enum value maps for CertRenewalStatus.
+var (
+	CertRenewalStatus_name = map[int32]string{
+		0: "CERT_RENEWAL_STATUS_UNSPECIFIED",
+		1: "CERT_RENEWAL_STATUS_ACTIVE",
+		2: "CERT_RENEWAL_STATUS_FAILING",
+		3: "CERT_RENEWAL_STATUS_NOT_CONFIGURED",
+		4: "CERT_RENEWAL_STATUS_MANUAL",
+	}
+	CertRenewalStatus_value = map[string]int32{
+		"CERT_RENEWAL_STATUS_UNSPECIFIED":    0,
+		"CERT_RENEWAL_STATUS_ACTIVE":         1,
+		"CERT_RENEWAL_STATUS_FAILING":        2,
+		"CERT_RENEWAL_STATUS_NOT_CONFIGURED": 3,
+		"CERT_RENEWAL_STATUS_MANUAL":         4,
+	}
+)
+
+func (x CertRenewalStatus) Enum() *CertRenewalStatus {
+	p := new(CertRenewalStatus)
+	*p = x
+	return p
+}
+
+func (x CertRenewalStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CertRenewalStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_trassa_agent_v1_security_proto_enumTypes[10].Descriptor()
+}
+
+func (CertRenewalStatus) Type() protoreflect.EnumType {
+	return &file_trassa_agent_v1_security_proto_enumTypes[10]
+}
+
+func (x CertRenewalStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CertRenewalStatus.Descriptor instead.
+func (CertRenewalStatus) EnumDescriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{10}
+}
+
 // security.scan (READ). checks — коды из каталога E10; пустой список отклоняется (R1).
 type SecurityScanParams struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -561,7 +686,9 @@ type CheckResult struct {
 	// Короткое пояснение для человека, до 2 КБ, без секретов. Панель выводит его только как текст.
 	Evidence string `protobuf:"bytes,4,opt,name=evidence,proto3" json:"evidence,omitempty"`
 	// Для ERROR: TIMEOUT, UNSUPPORTED, READ_FAILED.
-	Error         string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	// CERT_EXPIRING и CERT_EXPIRED (FAIL): кто продлевает сертификат и в каком состоянии продление.
+	CertRenewal   *CertRenewalInfo `protobuf:"bytes,6,opt,name=cert_renewal,json=certRenewal,proto3" json:"cert_renewal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -629,6 +756,13 @@ func (x *CheckResult) GetError() string {
 		return x.Error
 	}
 	return ""
+}
+
+func (x *CheckResult) GetCertRenewal() *CertRenewalInfo {
+	if x != nil {
+		return x.CertRenewal
+	}
+	return nil
 }
 
 // Слушающий сокет.
@@ -2046,17 +2180,165 @@ func (x *DiskCleanupResult) GetTotalBytes() uint64 {
 	return 0
 }
 
-// cert.renew (E18, CHANGE, rollback CONFIG): сертификат certbot по имени (--cert-name).
-type CertRenewParams struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Domain        string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+// Состояние автопродления сертификата. Определяется только чтением: файлы, systemctl show, certbot certificates.
+type CertRenewalInfo struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Manager CertRenewalManager     `protobuf:"varint,1,opt,name=manager,proto3,enum=trassa.agent.v1.CertRenewalManager" json:"manager,omitempty"`
+	Status  CertRenewalStatus      `protobuf:"varint,2,opt,name=status,proto3,enum=trassa.agent.v1.CertRenewalStatus" json:"status,omitempty"`
+	// Имя у менеджера: --cert-name certbot, домен acme.sh. Строгое выражение имени, иначе пусто.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Что запускает продление: certbot.timer, snap.certbot.renew.timer, /etc/cron.d/certbot, crontab root; пусто — ничего.
+	Scheduler string `protobuf:"bytes,4,opt,name=scheduler,proto3" json:"scheduler,omitempty"`
+	// Когда выпущен текущий сертификат (NotBefore); 0 — неизвестно.
+	LastRenewalMs int64 `protobuf:"varint,5,opt,name=last_renewal_ms,json=lastRenewalMs,proto3" json:"last_renewal_ms,omitempty"`
+	// Последняя попытка продления этого сертификата (журнал certbot); 0 — неизвестно.
+	LastAttemptMs int64 `protobuf:"varint,6,opt,name=last_attempt_ms,json=lastAttemptMs,proto3" json:"last_attempt_ms,omitempty"`
+	// Ошибка последней попытки: одна строка до 300 знаков через фильтр секретов.
+	LastError string `protobuf:"bytes,7,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	// Организация издателя.
+	Issuer string `protobuf:"bytes,8,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	// Веб-сервер, уверенно использующий файл сертификата (его перечитает cert.renew с reload_web_server): "nginx" или пусто.
+	Reload string `protobuf:"bytes,9,opt,name=reload,proto3" json:"reload,omitempty"`
+	// Пояснение для человека (например, «способ проверки manual без хука»), до 300 знаков.
+	Note string `protobuf:"bytes,10,opt,name=note,proto3" json:"note,omitempty"`
+	// Менеджер уже выпустил новый сертификат, а сервер отдаёт прежний — веб-сервер не перечитал файл.
+	ServedStale bool `protobuf:"varint,11,opt,name=served_stale,json=servedStale,proto3" json:"served_stale,omitempty"`
+	// Продление кнопкой возможно: certbot или acme.sh в /root, файлы принадлежат root.
+	Actionable    bool `protobuf:"varint,12,opt,name=actionable,proto3" json:"actionable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *CertRenewalInfo) Reset() {
+	*x = CertRenewalInfo{}
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CertRenewalInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CertRenewalInfo) ProtoMessage() {}
+
+func (x *CertRenewalInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CertRenewalInfo.ProtoReflect.Descriptor instead.
+func (*CertRenewalInfo) Descriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *CertRenewalInfo) GetManager() CertRenewalManager {
+	if x != nil {
+		return x.Manager
+	}
+	return CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED
+}
+
+func (x *CertRenewalInfo) GetStatus() CertRenewalStatus {
+	if x != nil {
+		return x.Status
+	}
+	return CertRenewalStatus_CERT_RENEWAL_STATUS_UNSPECIFIED
+}
+
+func (x *CertRenewalInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetScheduler() string {
+	if x != nil {
+		return x.Scheduler
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetLastRenewalMs() int64 {
+	if x != nil {
+		return x.LastRenewalMs
+	}
+	return 0
+}
+
+func (x *CertRenewalInfo) GetLastAttemptMs() int64 {
+	if x != nil {
+		return x.LastAttemptMs
+	}
+	return 0
+}
+
+func (x *CertRenewalInfo) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetReload() string {
+	if x != nil {
+		return x.Reload
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *CertRenewalInfo) GetServedStale() bool {
+	if x != nil {
+		return x.ServedStale
+	}
+	return false
+}
+
+func (x *CertRenewalInfo) GetActionable() bool {
+	if x != nil {
+		return x.Actionable
+	}
+	return false
+}
+
+// cert.renew (E18, CHANGE, rollback CONFIG): certbot по имени (--cert-name) или acme.sh в /root (--renew -d).
+type CertRenewParams struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Domain string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	// UNSPECIFIED и CERTBOT — certbot; ACME_SH — acme.sh из /root/.acme.sh (возможность cert.renew.acme_sh).
+	Manager CertRenewalManager `protobuf:"varint,2,opt,name=manager,proto3,enum=trassa.agent.v1.CertRenewalManager" json:"manager,omitempty"`
+	// После продления, если сервер отдаёт прежний сертификат и nginx уверенно использует этот файл: nginx -t, затем
+	// systemctl reload nginx (возможность cert.renew.reload).
+	ReloadWebServer bool `protobuf:"varint,3,opt,name=reload_web_server,json=reloadWebServer,proto3" json:"reload_web_server,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
 func (x *CertRenewParams) Reset() {
 	*x = CertRenewParams{}
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[23]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2068,7 +2350,7 @@ func (x *CertRenewParams) String() string {
 func (*CertRenewParams) ProtoMessage() {}
 
 func (x *CertRenewParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[23]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2081,7 +2363,7 @@ func (x *CertRenewParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertRenewParams.ProtoReflect.Descriptor instead.
 func (*CertRenewParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{23}
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CertRenewParams) GetDomain() string {
@@ -2091,22 +2373,166 @@ func (x *CertRenewParams) GetDomain() string {
 	return ""
 }
 
+func (x *CertRenewParams) GetManager() CertRenewalManager {
+	if x != nil {
+		return x.Manager
+	}
+	return CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED
+}
+
+func (x *CertRenewParams) GetReloadWebServer() bool {
+	if x != nil {
+		return x.ReloadWebServer
+	}
+	return false
+}
+
+// cert.autorenew (E10, CHANGE, rollback NONE — включение таймера и cron идемпотентно). certbot: проверка
+// `certbot renew --dry-run --cert-name <имя>`, затем certbot.timer (snap.certbot.renew.timer) enable --now, без
+// таймера — файл /etc/cron.d/trassa-certbot. acme.sh (только /root/.acme.sh): `acme.sh --install-cronjob`.
+type CertAutorenewParams struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Manager       CertRenewalManager     `protobuf:"varint,1,opt,name=manager,proto3,enum=trassa.agent.v1.CertRenewalManager" json:"manager,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CertAutorenewParams) Reset() {
+	*x = CertAutorenewParams{}
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CertAutorenewParams) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CertAutorenewParams) ProtoMessage() {}
+
+func (x *CertAutorenewParams) ProtoReflect() protoreflect.Message {
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CertAutorenewParams.ProtoReflect.Descriptor instead.
+func (*CertAutorenewParams) Descriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *CertAutorenewParams) GetManager() CertRenewalManager {
+	if x != nil {
+		return x.Manager
+	}
+	return CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED
+}
+
+func (x *CertAutorenewParams) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type CertAutorenewResult struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Manager CertRenewalManager     `protobuf:"varint,1,opt,name=manager,proto3,enum=trassa.agent.v1.CertRenewalManager" json:"manager,omitempty"`
+	// Что теперь запускает продление.
+	Scheduler string `protobuf:"bytes,2,opt,name=scheduler,proto3" json:"scheduler,omitempty"`
+	// Уже было включено: ничего не менялось.
+	AlreadyEnabled bool `protobuf:"varint,3,opt,name=already_enabled,json=alreadyEnabled,proto3" json:"already_enabled,omitempty"`
+	// certbot renew --dry-run прошёл.
+	DryRunOk      bool `protobuf:"varint,4,opt,name=dry_run_ok,json=dryRunOk,proto3" json:"dry_run_ok,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CertAutorenewResult) Reset() {
+	*x = CertAutorenewResult{}
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CertAutorenewResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CertAutorenewResult) ProtoMessage() {}
+
+func (x *CertAutorenewResult) ProtoReflect() protoreflect.Message {
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CertAutorenewResult.ProtoReflect.Descriptor instead.
+func (*CertAutorenewResult) Descriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *CertAutorenewResult) GetManager() CertRenewalManager {
+	if x != nil {
+		return x.Manager
+	}
+	return CertRenewalManager_CERT_RENEWAL_MANAGER_UNSPECIFIED
+}
+
+func (x *CertAutorenewResult) GetScheduler() string {
+	if x != nil {
+		return x.Scheduler
+	}
+	return ""
+}
+
+func (x *CertAutorenewResult) GetAlreadyEnabled() bool {
+	if x != nil {
+		return x.AlreadyEnabled
+	}
+	return false
+}
+
+func (x *CertAutorenewResult) GetDryRunOk() bool {
+	if x != nil {
+		return x.DryRunOk
+	}
+	return false
+}
+
 type CertRenewResult struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	NotAfterBeforeMs int64                  `protobuf:"varint,1,opt,name=not_after_before_ms,json=notAfterBeforeMs,proto3" json:"not_after_before_ms,omitempty"`
 	NotAfterMs       int64                  `protobuf:"varint,2,opt,name=not_after_ms,json=notAfterMs,proto3" json:"not_after_ms,omitempty"`
 	Issuer           string                 `protobuf:"bytes,3,opt,name=issuer,proto3" json:"issuer,omitempty"`
-	// "certbot".
+	// "certbot" или "acme.sh".
 	Manager string `protobuf:"bytes,4,opt,name=manager,proto3" json:"manager,omitempty"`
 	// TLS на 127.0.0.1:443 с SNI = domain отдаёт новый сертификат (сведения; на итог не влияет).
-	ServedNew     bool `protobuf:"varint,5,opt,name=served_new,json=servedNew,proto3" json:"served_new,omitempty"`
+	ServedNew bool `protobuf:"varint,5,opt,name=served_new,json=servedNew,proto3" json:"served_new,omitempty"`
+	// reload_web_server: веб-сервер перечитал сертификат ("nginx"); пусто — не перезагружался.
+	Reloaded string `protobuf:"bytes,6,opt,name=reloaded,proto3" json:"reloaded,omitempty"`
+	// Почему не перезагружался или ошибка nginx -t (до 300 знаков, через фильтр секретов).
+	ReloadNote    string `protobuf:"bytes,7,opt,name=reload_note,json=reloadNote,proto3" json:"reload_note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CertRenewResult) Reset() {
 	*x = CertRenewResult{}
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[24]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2118,7 +2544,7 @@ func (x *CertRenewResult) String() string {
 func (*CertRenewResult) ProtoMessage() {}
 
 func (x *CertRenewResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[24]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2131,7 +2557,7 @@ func (x *CertRenewResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertRenewResult.ProtoReflect.Descriptor instead.
 func (*CertRenewResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{24}
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CertRenewResult) GetNotAfterBeforeMs() int64 {
@@ -2169,6 +2595,20 @@ func (x *CertRenewResult) GetServedNew() bool {
 	return false
 }
 
+func (x *CertRenewResult) GetReloaded() string {
+	if x != nil {
+		return x.Reloaded
+	}
+	return ""
+}
+
+func (x *CertRenewResult) GetReloadNote() string {
+	if x != nil {
+		return x.ReloadNote
+	}
+	return ""
+}
+
 // security.baseline.accept (CHANGE, rollback NONE): «Это сделал я» — объекты детектора с этими отпечатками
 // переходят в базовый список сервера и больше не дают событий. Пустой список отклоняется (R1). Отпечаток — из
 // атрибута fingerprint события security.suspicious.
@@ -2181,7 +2621,7 @@ type SecurityBaselineAcceptParams struct {
 
 func (x *SecurityBaselineAcceptParams) Reset() {
 	*x = SecurityBaselineAcceptParams{}
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[25]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2193,7 +2633,7 @@ func (x *SecurityBaselineAcceptParams) String() string {
 func (*SecurityBaselineAcceptParams) ProtoMessage() {}
 
 func (x *SecurityBaselineAcceptParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_security_proto_msgTypes[25]
+	mi := &file_trassa_agent_v1_security_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2206,7 +2646,7 @@ func (x *SecurityBaselineAcceptParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityBaselineAcceptParams.ProtoReflect.Descriptor instead.
 func (*SecurityBaselineAcceptParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{25}
+	return file_trassa_agent_v1_security_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SecurityBaselineAcceptParams) GetFingerprints() []string {
@@ -2223,13 +2663,14 @@ const file_trassa_agent_v1_security_proto_rawDesc = "" +
 	"\x1etrassa/agent/v1/security.proto\x12\x0ftrassa.agent.v1\"U\n" +
 	"\x12SecurityScanParams\x12\x16\n" +
 	"\x06checks\x18\x01 \x03(\tR\x06checks\x12'\n" +
-	"\x0fbaseline_digest\x18\x02 \x01(\tR\x0ebaselineDigest\"\xa0\x01\n" +
+	"\x0fbaseline_digest\x18\x02 \x01(\tR\x0ebaselineDigest\"\xe5\x01\n" +
 	"\vCheckResult\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x121\n" +
 	"\x05state\x18\x03 \x01(\x0e2\x1b.trassa.agent.v1.CheckStateR\x05state\x12\x1a\n" +
 	"\bevidence\x18\x04 \x01(\tR\bevidence\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\"\xa4\x01\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\x12C\n" +
+	"\fcert_renewal\x18\x06 \x01(\v2 .trassa.agent.v1.CertRenewalInfoR\vcertRenewal\"\xa4\x01\n" +
 	"\bListener\x12\x1a\n" +
 	"\bprotocol\x18\x01 \x01(\tR\bprotocol\x12\x18\n" +
 	"\aaddress\x18\x02 \x01(\tR\aaddress\x12\x12\n" +
@@ -2338,9 +2779,37 @@ const file_trassa_agent_v1_security_proto_rawDesc = "" +
 	"\x11free_before_bytes\x18\x02 \x01(\x04R\x0ffreeBeforeBytes\x12(\n" +
 	"\x10free_after_bytes\x18\x03 \x01(\x04R\x0efreeAfterBytes\x12\x1f\n" +
 	"\vtotal_bytes\x18\x04 \x01(\x04R\n" +
-	"totalBytes\")\n" +
+	"totalBytes\"\xb4\x03\n" +
+	"\x0fCertRenewalInfo\x12=\n" +
+	"\amanager\x18\x01 \x01(\x0e2#.trassa.agent.v1.CertRenewalManagerR\amanager\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".trassa.agent.v1.CertRenewalStatusR\x06status\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1c\n" +
+	"\tscheduler\x18\x04 \x01(\tR\tscheduler\x12&\n" +
+	"\x0flast_renewal_ms\x18\x05 \x01(\x03R\rlastRenewalMs\x12&\n" +
+	"\x0flast_attempt_ms\x18\x06 \x01(\x03R\rlastAttemptMs\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\a \x01(\tR\tlastError\x12\x16\n" +
+	"\x06issuer\x18\b \x01(\tR\x06issuer\x12\x16\n" +
+	"\x06reload\x18\t \x01(\tR\x06reload\x12\x12\n" +
+	"\x04note\x18\n" +
+	" \x01(\tR\x04note\x12!\n" +
+	"\fserved_stale\x18\v \x01(\bR\vservedStale\x12\x1e\n" +
+	"\n" +
+	"actionable\x18\f \x01(\bR\n" +
+	"actionable\"\x94\x01\n" +
 	"\x0fCertRenewParams\x12\x16\n" +
-	"\x06domain\x18\x01 \x01(\tR\x06domain\"\xb3\x01\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\x12=\n" +
+	"\amanager\x18\x02 \x01(\x0e2#.trassa.agent.v1.CertRenewalManagerR\amanager\x12*\n" +
+	"\x11reload_web_server\x18\x03 \x01(\bR\x0freloadWebServer\"h\n" +
+	"\x13CertAutorenewParams\x12=\n" +
+	"\amanager\x18\x01 \x01(\x0e2#.trassa.agent.v1.CertRenewalManagerR\amanager\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xb9\x01\n" +
+	"\x13CertAutorenewResult\x12=\n" +
+	"\amanager\x18\x01 \x01(\x0e2#.trassa.agent.v1.CertRenewalManagerR\amanager\x12\x1c\n" +
+	"\tscheduler\x18\x02 \x01(\tR\tscheduler\x12'\n" +
+	"\x0falready_enabled\x18\x03 \x01(\bR\x0ealreadyEnabled\x12\x1c\n" +
+	"\n" +
+	"dry_run_ok\x18\x04 \x01(\bR\bdryRunOk\"\xf0\x01\n" +
 	"\x0fCertRenewResult\x12-\n" +
 	"\x13not_after_before_ms\x18\x01 \x01(\x03R\x10notAfterBeforeMs\x12 \n" +
 	"\fnot_after_ms\x18\x02 \x01(\x03R\n" +
@@ -2348,7 +2817,10 @@ const file_trassa_agent_v1_security_proto_rawDesc = "" +
 	"\x06issuer\x18\x03 \x01(\tR\x06issuer\x12\x18\n" +
 	"\amanager\x18\x04 \x01(\tR\amanager\x12\x1d\n" +
 	"\n" +
-	"served_new\x18\x05 \x01(\bR\tservedNew\"B\n" +
+	"served_new\x18\x05 \x01(\bR\tservedNew\x12\x1a\n" +
+	"\breloaded\x18\x06 \x01(\tR\breloaded\x12\x1f\n" +
+	"\vreload_note\x18\a \x01(\tR\n" +
+	"reloadNote\"B\n" +
 	"\x1cSecurityBaselineAcceptParams\x12\"\n" +
 	"\ffingerprints\x18\x01 \x03(\tR\ffingerprints*\x80\x01\n" +
 	"\n" +
@@ -2391,7 +2863,21 @@ const file_trassa_agent_v1_security_proto_rawDesc = "" +
 	"\x1dDISK_CLEANUP_CATEGORY_JOURNAL\x10\x01\x12#\n" +
 	"\x1fDISK_CLEANUP_CATEGORY_APT_CACHE\x10\x02\x12'\n" +
 	"#DISK_CLEANUP_CATEGORY_DOCKER_UNUSED\x10\x03\x12,\n" +
-	"(DISK_CLEANUP_CATEGORY_DOCKER_BUILD_CACHE\x10\x04B=Z;github.com/NogMeer/trassa-agent/gen/trassa/agent/v1;agentv1b\x06proto3"
+	"(DISK_CLEANUP_CATEGORY_DOCKER_BUILD_CACHE\x10\x04*\x88\x02\n" +
+	"\x12CertRenewalManager\x12$\n" +
+	" CERT_RENEWAL_MANAGER_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cCERT_RENEWAL_MANAGER_CERTBOT\x10\x01\x12 \n" +
+	"\x1cCERT_RENEWAL_MANAGER_ACME_SH\x10\x02\x12\x1e\n" +
+	"\x1aCERT_RENEWAL_MANAGER_CADDY\x10\x03\x12 \n" +
+	"\x1cCERT_RENEWAL_MANAGER_TRAEFIK\x10\x04\x12%\n" +
+	"!CERT_RENEWAL_MANAGER_TRASSA_PROXY\x10\x05\x12\x1f\n" +
+	"\x1bCERT_RENEWAL_MANAGER_MANUAL\x10\x06*\xc1\x01\n" +
+	"\x11CertRenewalStatus\x12#\n" +
+	"\x1fCERT_RENEWAL_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aCERT_RENEWAL_STATUS_ACTIVE\x10\x01\x12\x1f\n" +
+	"\x1bCERT_RENEWAL_STATUS_FAILING\x10\x02\x12&\n" +
+	"\"CERT_RENEWAL_STATUS_NOT_CONFIGURED\x10\x03\x12\x1e\n" +
+	"\x1aCERT_RENEWAL_STATUS_MANUAL\x10\x04B=Z;github.com/NogMeer/trassa-agent/gen/trassa/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_trassa_agent_v1_security_proto_rawDescOnce sync.Once
@@ -2405,8 +2891,8 @@ func file_trassa_agent_v1_security_proto_rawDescGZIP() []byte {
 	return file_trassa_agent_v1_security_proto_rawDescData
 }
 
-var file_trassa_agent_v1_security_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
-var file_trassa_agent_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_trassa_agent_v1_security_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_trassa_agent_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_trassa_agent_v1_security_proto_goTypes = []any{
 	(CheckState)(0),                      // 0: trassa.agent.v1.CheckState
 	(RootLogin)(0),                       // 1: trassa.agent.v1.RootLogin
@@ -2417,61 +2903,72 @@ var file_trassa_agent_v1_security_proto_goTypes = []any{
 	(UpgradeScope)(0),                    // 6: trassa.agent.v1.UpgradeScope
 	(ServiceTargetKind)(0),               // 7: trassa.agent.v1.ServiceTargetKind
 	(DiskCleanupCategory)(0),             // 8: trassa.agent.v1.DiskCleanupCategory
-	(*SecurityScanParams)(nil),           // 9: trassa.agent.v1.SecurityScanParams
-	(*CheckResult)(nil),                  // 10: trassa.agent.v1.CheckResult
-	(*Listener)(nil),                     // 11: trassa.agent.v1.Listener
-	(*SshEffective)(nil),                 // 12: trassa.agent.v1.SshEffective
-	(*FirewallState)(nil),                // 13: trassa.agent.v1.FirewallState
-	(*SecurityScanResult)(nil),           // 14: trassa.agent.v1.SecurityScanResult
-	(*PackagesListUpdatesParams)(nil),    // 15: trassa.agent.v1.PackagesListUpdatesParams
-	(*PackageUpdate)(nil),                // 16: trassa.agent.v1.PackageUpdate
-	(*PackagesListUpdatesResult)(nil),    // 17: trassa.agent.v1.PackagesListUpdatesResult
-	(*SecurityFixParams)(nil),            // 18: trassa.agent.v1.SecurityFixParams
-	(*SshHardenParams)(nil),              // 19: trassa.agent.v1.SshHardenParams
-	(*FirewallRule)(nil),                 // 20: trassa.agent.v1.FirewallRule
-	(*FirewallRuleset)(nil),              // 21: trassa.agent.v1.FirewallRuleset
-	(*FirewallPlanParams)(nil),           // 22: trassa.agent.v1.FirewallPlanParams
-	(*FirewallPlanResult)(nil),           // 23: trassa.agent.v1.FirewallPlanResult
-	(*FirewallApplyParams)(nil),          // 24: trassa.agent.v1.FirewallApplyParams
-	(*PackagesUpgradeParams)(nil),        // 25: trassa.agent.v1.PackagesUpgradeParams
-	(*SystemRebootParams)(nil),           // 26: trassa.agent.v1.SystemRebootParams
-	(*ServiceRestartParams)(nil),         // 27: trassa.agent.v1.ServiceRestartParams
-	(*ServiceRestartResult)(nil),         // 28: trassa.agent.v1.ServiceRestartResult
-	(*DiskCleanupParams)(nil),            // 29: trassa.agent.v1.DiskCleanupParams
-	(*DiskCleanupFreed)(nil),             // 30: trassa.agent.v1.DiskCleanupFreed
-	(*DiskCleanupResult)(nil),            // 31: trassa.agent.v1.DiskCleanupResult
-	(*CertRenewParams)(nil),              // 32: trassa.agent.v1.CertRenewParams
-	(*CertRenewResult)(nil),              // 33: trassa.agent.v1.CertRenewResult
-	(*SecurityBaselineAcceptParams)(nil), // 34: trassa.agent.v1.SecurityBaselineAcceptParams
-	nil,                                  // 35: trassa.agent.v1.SshEffective.SettingsEntry
+	(CertRenewalManager)(0),              // 9: trassa.agent.v1.CertRenewalManager
+	(CertRenewalStatus)(0),               // 10: trassa.agent.v1.CertRenewalStatus
+	(*SecurityScanParams)(nil),           // 11: trassa.agent.v1.SecurityScanParams
+	(*CheckResult)(nil),                  // 12: trassa.agent.v1.CheckResult
+	(*Listener)(nil),                     // 13: trassa.agent.v1.Listener
+	(*SshEffective)(nil),                 // 14: trassa.agent.v1.SshEffective
+	(*FirewallState)(nil),                // 15: trassa.agent.v1.FirewallState
+	(*SecurityScanResult)(nil),           // 16: trassa.agent.v1.SecurityScanResult
+	(*PackagesListUpdatesParams)(nil),    // 17: trassa.agent.v1.PackagesListUpdatesParams
+	(*PackageUpdate)(nil),                // 18: trassa.agent.v1.PackageUpdate
+	(*PackagesListUpdatesResult)(nil),    // 19: trassa.agent.v1.PackagesListUpdatesResult
+	(*SecurityFixParams)(nil),            // 20: trassa.agent.v1.SecurityFixParams
+	(*SshHardenParams)(nil),              // 21: trassa.agent.v1.SshHardenParams
+	(*FirewallRule)(nil),                 // 22: trassa.agent.v1.FirewallRule
+	(*FirewallRuleset)(nil),              // 23: trassa.agent.v1.FirewallRuleset
+	(*FirewallPlanParams)(nil),           // 24: trassa.agent.v1.FirewallPlanParams
+	(*FirewallPlanResult)(nil),           // 25: trassa.agent.v1.FirewallPlanResult
+	(*FirewallApplyParams)(nil),          // 26: trassa.agent.v1.FirewallApplyParams
+	(*PackagesUpgradeParams)(nil),        // 27: trassa.agent.v1.PackagesUpgradeParams
+	(*SystemRebootParams)(nil),           // 28: trassa.agent.v1.SystemRebootParams
+	(*ServiceRestartParams)(nil),         // 29: trassa.agent.v1.ServiceRestartParams
+	(*ServiceRestartResult)(nil),         // 30: trassa.agent.v1.ServiceRestartResult
+	(*DiskCleanupParams)(nil),            // 31: trassa.agent.v1.DiskCleanupParams
+	(*DiskCleanupFreed)(nil),             // 32: trassa.agent.v1.DiskCleanupFreed
+	(*DiskCleanupResult)(nil),            // 33: trassa.agent.v1.DiskCleanupResult
+	(*CertRenewalInfo)(nil),              // 34: trassa.agent.v1.CertRenewalInfo
+	(*CertRenewParams)(nil),              // 35: trassa.agent.v1.CertRenewParams
+	(*CertAutorenewParams)(nil),          // 36: trassa.agent.v1.CertAutorenewParams
+	(*CertAutorenewResult)(nil),          // 37: trassa.agent.v1.CertAutorenewResult
+	(*CertRenewResult)(nil),              // 38: trassa.agent.v1.CertRenewResult
+	(*SecurityBaselineAcceptParams)(nil), // 39: trassa.agent.v1.SecurityBaselineAcceptParams
+	nil,                                  // 40: trassa.agent.v1.SshEffective.SettingsEntry
 }
 var file_trassa_agent_v1_security_proto_depIdxs = []int32{
 	0,  // 0: trassa.agent.v1.CheckResult.state:type_name -> trassa.agent.v1.CheckState
-	35, // 1: trassa.agent.v1.SshEffective.settings:type_name -> trassa.agent.v1.SshEffective.SettingsEntry
-	10, // 2: trassa.agent.v1.SecurityScanResult.checks:type_name -> trassa.agent.v1.CheckResult
-	11, // 3: trassa.agent.v1.SecurityScanResult.listeners:type_name -> trassa.agent.v1.Listener
-	13, // 4: trassa.agent.v1.SecurityScanResult.firewall:type_name -> trassa.agent.v1.FirewallState
-	12, // 5: trassa.agent.v1.SecurityScanResult.ssh:type_name -> trassa.agent.v1.SshEffective
-	16, // 6: trassa.agent.v1.PackagesListUpdatesResult.packages:type_name -> trassa.agent.v1.PackageUpdate
-	1,  // 7: trassa.agent.v1.SshHardenParams.root_login:type_name -> trassa.agent.v1.RootLogin
-	2,  // 8: trassa.agent.v1.SshHardenParams.crypto_preset:type_name -> trassa.agent.v1.CryptoPreset
-	3,  // 9: trassa.agent.v1.FirewallRule.target:type_name -> trassa.agent.v1.FirewallTarget
-	20, // 10: trassa.agent.v1.FirewallRuleset.rules:type_name -> trassa.agent.v1.FirewallRule
-	4,  // 11: trassa.agent.v1.FirewallPlanParams.mode:type_name -> trassa.agent.v1.FirewallPlanMode
-	21, // 12: trassa.agent.v1.FirewallPlanParams.ruleset:type_name -> trassa.agent.v1.FirewallRuleset
-	20, // 13: trassa.agent.v1.FirewallPlanResult.imported:type_name -> trassa.agent.v1.FirewallRule
-	21, // 14: trassa.agent.v1.FirewallApplyParams.ruleset:type_name -> trassa.agent.v1.FirewallRuleset
-	5,  // 15: trassa.agent.v1.FirewallApplyParams.mode:type_name -> trassa.agent.v1.FirewallApplyMode
-	6,  // 16: trassa.agent.v1.PackagesUpgradeParams.scope:type_name -> trassa.agent.v1.UpgradeScope
-	7,  // 17: trassa.agent.v1.ServiceRestartParams.kind:type_name -> trassa.agent.v1.ServiceTargetKind
-	8,  // 18: trassa.agent.v1.DiskCleanupParams.categories:type_name -> trassa.agent.v1.DiskCleanupCategory
-	8,  // 19: trassa.agent.v1.DiskCleanupFreed.category:type_name -> trassa.agent.v1.DiskCleanupCategory
-	30, // 20: trassa.agent.v1.DiskCleanupResult.freed:type_name -> trassa.agent.v1.DiskCleanupFreed
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	34, // 1: trassa.agent.v1.CheckResult.cert_renewal:type_name -> trassa.agent.v1.CertRenewalInfo
+	40, // 2: trassa.agent.v1.SshEffective.settings:type_name -> trassa.agent.v1.SshEffective.SettingsEntry
+	12, // 3: trassa.agent.v1.SecurityScanResult.checks:type_name -> trassa.agent.v1.CheckResult
+	13, // 4: trassa.agent.v1.SecurityScanResult.listeners:type_name -> trassa.agent.v1.Listener
+	15, // 5: trassa.agent.v1.SecurityScanResult.firewall:type_name -> trassa.agent.v1.FirewallState
+	14, // 6: trassa.agent.v1.SecurityScanResult.ssh:type_name -> trassa.agent.v1.SshEffective
+	18, // 7: trassa.agent.v1.PackagesListUpdatesResult.packages:type_name -> trassa.agent.v1.PackageUpdate
+	1,  // 8: trassa.agent.v1.SshHardenParams.root_login:type_name -> trassa.agent.v1.RootLogin
+	2,  // 9: trassa.agent.v1.SshHardenParams.crypto_preset:type_name -> trassa.agent.v1.CryptoPreset
+	3,  // 10: trassa.agent.v1.FirewallRule.target:type_name -> trassa.agent.v1.FirewallTarget
+	22, // 11: trassa.agent.v1.FirewallRuleset.rules:type_name -> trassa.agent.v1.FirewallRule
+	4,  // 12: trassa.agent.v1.FirewallPlanParams.mode:type_name -> trassa.agent.v1.FirewallPlanMode
+	23, // 13: trassa.agent.v1.FirewallPlanParams.ruleset:type_name -> trassa.agent.v1.FirewallRuleset
+	22, // 14: trassa.agent.v1.FirewallPlanResult.imported:type_name -> trassa.agent.v1.FirewallRule
+	23, // 15: trassa.agent.v1.FirewallApplyParams.ruleset:type_name -> trassa.agent.v1.FirewallRuleset
+	5,  // 16: trassa.agent.v1.FirewallApplyParams.mode:type_name -> trassa.agent.v1.FirewallApplyMode
+	6,  // 17: trassa.agent.v1.PackagesUpgradeParams.scope:type_name -> trassa.agent.v1.UpgradeScope
+	7,  // 18: trassa.agent.v1.ServiceRestartParams.kind:type_name -> trassa.agent.v1.ServiceTargetKind
+	8,  // 19: trassa.agent.v1.DiskCleanupParams.categories:type_name -> trassa.agent.v1.DiskCleanupCategory
+	8,  // 20: trassa.agent.v1.DiskCleanupFreed.category:type_name -> trassa.agent.v1.DiskCleanupCategory
+	32, // 21: trassa.agent.v1.DiskCleanupResult.freed:type_name -> trassa.agent.v1.DiskCleanupFreed
+	9,  // 22: trassa.agent.v1.CertRenewalInfo.manager:type_name -> trassa.agent.v1.CertRenewalManager
+	10, // 23: trassa.agent.v1.CertRenewalInfo.status:type_name -> trassa.agent.v1.CertRenewalStatus
+	9,  // 24: trassa.agent.v1.CertRenewParams.manager:type_name -> trassa.agent.v1.CertRenewalManager
+	9,  // 25: trassa.agent.v1.CertAutorenewParams.manager:type_name -> trassa.agent.v1.CertRenewalManager
+	9,  // 26: trassa.agent.v1.CertAutorenewResult.manager:type_name -> trassa.agent.v1.CertRenewalManager
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_trassa_agent_v1_security_proto_init() }
@@ -2485,8 +2982,8 @@ func file_trassa_agent_v1_security_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trassa_agent_v1_security_proto_rawDesc), len(file_trassa_agent_v1_security_proto_rawDesc)),
-			NumEnums:      9,
-			NumMessages:   27,
+			NumEnums:      11,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -234,6 +234,7 @@ message OperationParams {
     ServiceRestartParams service_start = 80;
     DiskCleanupParams disk_cleanup = 81;
     CertRenewParams cert_renew = 82;
+    CertAutorenewParams cert_autorenew = 83;
     // E20: 90–99.
     DiskUsageParams disk_usage = 90;
     ConfigReadParams config_read = 91;
@@ -424,6 +425,7 @@ message OperationResult {
   // DEPLOY_PORT_FORBIDDEN, DEPLOY_IMAGE_NOT_PINNED, DEPLOY_ROUTES_STALE, CANCELLED, CANCEL_TOO_LATE.
   // E18: SERVICE_NOT_FOUND, SERVICE_NOT_STABLE, CONTAINER_MANAGED_BY_TRASSA, CERT_NOT_FOUND, CERT_NOT_DUE,
   // CERT_RENEW_FAILED, CERT_RENEW_UNSUPPORTED, CERT_MANAGED_BY_PROXY.
+  // E10 (cert.autorenew): CERT_DRY_RUN_FAILED, CERT_AUTORENEW_FAILED, CERT_NOT_FOUND, CERT_RENEW_UNSUPPORTED.
   // E20: DISK_PATH_FORBIDDEN, DISK_PATH_NOT_FOUND, CONFIG_PATH_FORBIDDEN, CONFIG_NOT_FOUND, CONFIG_TOO_LARGE,
   // CONFIG_NOT_TEXT, EXEC_DISABLED_ON_SERVER, EXEC_DENIED, EXEC_USER_INVALID, EXEC_CWD_INVALID, EXEC_TIMEOUT,
   // EXEC_FAILED, EXEC_UNAVAILABLE.
@@ -482,6 +484,7 @@ message OperationResult {
     ServiceRestartResult service_restart = 80;
     DiskCleanupResult disk_cleanup = 81;
     CertRenewResult cert_renew = 82;
+    CertAutorenewResult cert_autorenew = 83;
     // E20: 90–99.
     DiskUsageResult disk_usage = 90;
     ConfigReadResult config_read = 91;

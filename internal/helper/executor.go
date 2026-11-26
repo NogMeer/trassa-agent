@@ -957,4 +957,7 @@ var ExtraCapabilities = []string{
 	"service.restart.container",
 	// E10-T14: SignedCancel для операции в ожидании подтверждения — немедленный откат («Вернуть как было»).
 	"operations.cancel_confirm",
+	// E10, продление сертификатов: cert.renew для acme.sh в /root и перечитывание nginx после продления.
+	"cert.renew.acme_sh",
+	"cert.renew.reload",
 }
