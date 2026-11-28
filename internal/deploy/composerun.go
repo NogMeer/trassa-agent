@@ -121,6 +121,9 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	if err != nil {
 		return nil, false, err
 	}
+	if err := hostVarValues(env, spec.hostVars); err != nil {
+		return nil, false, err
+	}
 	auth, pw, err := j.Open.RegistryAuth(p.GetPullFrom())
 	if err != nil {
 		return nil, false, err

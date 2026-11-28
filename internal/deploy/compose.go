@@ -34,9 +34,15 @@ const (
 var hostNetworkImages = map[string]bool{"docker.io/remnawave/node": true}
 
 // hostNetworkKeys — ключи сервиса с network_mode: host (ports добавляет только маршрут, а у такого сервиса маршрута нет).
+// healthcheck нет: healthcheck.test — своя команда в контейнере с сетью хоста; здоровье ноды агент проверяет сам,
+// по healthcheck_path релиза, а шаблон remnawave-node своего healthcheck в compose не задаёт.
 var hostNetworkKeys = map[string]bool{"image": true, "environment": true, "restart": true, "network_mode": true,
 	"cap_add": true, "ulimits": true, "labels": true, "logging": true, "security_opt": true, "pull_policy": true,
-	"stop_grace_period": true, "deploy": true, "healthcheck": true}
+	"stop_grace_period": true, "deploy": true}
+
+// hostNetworkEnv — переменные сервиса с network_mode: host: ровно набор шаблона remnawave-node
+// (apps/api/src/modules/deploy/catalog/templates.ts, одинаков для всех сверенных версий 2.5–3.4).
+var hostNetworkEnv = map[string]bool{"NODE_PORT": true, "SECRET_KEY": true}
 
 func repoOf(ref string) string {
 	repo, _, _ := strings.Cut(ref, "@")
@@ -118,6 +124,9 @@ type composeSpec struct {
 	Ports         map[string]int  // сервис → порт на 127.0.0.1
 	ContainerPort uint32
 	LogOpts       map[string]string
+	// hostVars — переменные приложения в environment сервиса с network_mode: host (заполняет ComposeDoc):
+	// их значения после расшифровки проверяет hostVarValues.
+	hostVars map[string]bool
 }
 
 func (s *composeSpec) project() string { return "trassa-" + shortID(s.App) }
@@ -705,6 +714,81 @@ func (c *composeChecker) hostNetwork(name string, m map[string]any) error {
 		}
 		if len(a) != 1 || a[0] != "NET_ADMIN" {
 			return forbidden("%s.cap_add: только NET_ADMIN", where)
+		}
+	}
+	return c.hostEnv(m["environment"], where+".environment")
+}
+
+// hostEnv — environment сервиса с network_mode: host: только ключи hostNetworkEnv; значение — без значения
+// (переменная приложения с тем же именем), ссылка на неё же (${K}, $K; в нормализованном виде ${TRASSA_V_K})
+// или строка без управляющих символов и подстановок. Остальное (формат, повторы) проверяет stringMap.
+func (c *composeChecker) hostEnv(v any, where string) error {
+	pairs := map[string]any{}
+	switch x := v.(type) {
+	case nil:
+	case map[string]any:
+		pairs = x
+	case []any:
+		for _, it := range x {
+			s, ok := it.(string)
+			if !ok {
+				return forbidden("%s: элемент", where)
+			}
+			k, val, has := strings.Cut(s, "=")
+			if _, dup := pairs[k]; dup {
+				return forbidden("%s: ключ %q дважды", where, k)
+			}
+			pairs[k] = nil
+			if has {
+				pairs[k] = val
+			}
+		}
+	default:
+		return forbidden("%s", where)
+	}
+	for k, val := range pairs {
+		if !hostNetworkEnv[k] {
+			return forbidden("%s.%s: у сервиса с network_mode: host — только переменные шаблона ноды NODE_PORT и SECRET_KEY", where, k)
+		}
+		if val == nil {
+			c.addHostVar(k)
+			continue
+		}
+		s, ok := val.(string)
+		if !ok || !printable(s, 8192) {
+			return forbidden("%s.%s: только строка без управляющих символов", where, k)
+		}
+		own := "${" + k + "}"
+		if c.normalized {
+			own = "${" + VarPrefix + k + "}"
+		}
+		switch {
+		case s == own || (!c.normalized && s == "$"+k):
+			c.addHostVar(k)
+		case strings.Contains(s, "$"):
+			return forbidden("%s.%s: подстановка — только своей переменной ${%s}", where, k, k)
+		}
+	}
+	return nil
+}
+
+func (c *composeChecker) addHostVar(k string) {
+	if c.normalized {
+		return
+	}
+	if c.s.hostVars == nil {
+		c.s.hostVars = map[string]bool{}
+	}
+	c.s.hostVars[k] = true
+}
+
+// hostVarValues — значения переменных сервиса с network_mode: host после расшифровки (env — «K=V»):
+// строки без управляющих символов, до 8 КиБ.
+func hostVarValues(env []string, names map[string]bool) error {
+	for _, kv := range env {
+		k, v, _ := strings.Cut(kv, "=")
+		if names[k] && !printable(v, 8192) {
+			return forbidden("переменная %s сервиса с network_mode: host: только строка без управляющих символов", k)
 		}
 	}
 	return nil

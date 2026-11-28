@@ -64,6 +64,9 @@ func TestComposeHostNetworkRemnawave(t *testing.T) {
 		"ulimits не nofile":      rwDoc(`,"ulimits":{"nproc":65535}`),
 		"ulimits больше предела": rwDoc(`,"ulimits":{"nofile":{"soft":2097152,"hard":2097152}}`),
 		"soft больше hard":       rwDoc(`,"ulimits":{"nofile":{"soft":65536,"hard":4096}}`),
+		"healthcheck.test":       rwDoc(`,"healthcheck":{"test":["CMD","sh","-c","id"],"interval":"5s"}`),
+		"healthcheck disable":    rwDoc(`,"healthcheck":{"disable":true}`),
+		"env_file":               rwDoc(`,"env_file":["node.env"]`),
 	} {
 		if _, _, err := ComposeDoc(doc, rwSpec()); !errors.Is(err, ErrComposeDenied) {
 			t.Errorf("%s: %v", name, err)
@@ -79,5 +82,81 @@ func TestComposeHostNetworkRemnawave(t *testing.T) {
 	bad := strings.Replace(string(out), `"NET_ADMIN"`, `"NET_ADMIN", "SYS_PTRACE"`, 1)
 	if err := CheckNormalized([]byte(bad), rwSpec()); !errors.Is(err, ErrComposeDenied) {
 		t.Errorf("нормализованный вид с лишней способностью: %v", err)
+	}
+}
+
+// environment ноды — только NODE_PORT и SECRET_KEY шаблона remnawave-node; значение — своя переменная или строка
+// без управляющих символов и подстановок.
+func TestComposeHostNetworkEnv(t *testing.T) {
+	spec := func() *composeSpec {
+		s := composeSpecFor("NODE_PORT", "SECRET_KEY", "OTHER", "LD_PRELOAD")
+		s.Ports = map[string]int{}
+		return s
+	}
+	envDoc := func(env string) string {
+		return `{"services":{"node":{` + rwImage + `,"network_mode":"host","cap_add":["NET_ADMIN"],"environment":` + env + `}}}`
+	}
+	for name, env := range map[string]string{
+		"как в шаблоне (без значений)": `{"NODE_PORT":null,"SECRET_KEY":null}`,
+		"списком":         `["NODE_PORT","SECRET_KEY=${SECRET_KEY}"]`,
+		"$K":              `{"NODE_PORT":"$NODE_PORT"}`,
+		"строка":          `{"NODE_PORT":"2222"}`,
+		"без environment": `{}`,
+	} {
+		sp := spec()
+		out, _, err := ComposeDoc(envDoc(env), sp)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if err := CheckNormalized(out, sp); err != nil {
+			t.Errorf("%s, нормализованный вид: %v", name, err)
+		}
+	}
+	for name, env := range map[string]string{
+		"лишняя переменная":         `{"NODE_PORT":null,"SECRET_KEY":null,"OTHER":null}`,
+		"LD_PRELOAD":                `{"LD_PRELOAD":"/tmp/x.so"}`,
+		"лишняя списком":            `["NODE_PORT","OTHER=1"]`,
+		"повтор списком":            `["NODE_PORT=1","NODE_PORT=2"]`,
+		"чужая подстановка":         `{"SECRET_KEY":"${OTHER}"}`,
+		"подстановка внутри строки": `{"SECRET_KEY":"a${SECRET_KEY}"}`,
+		"$$":                        `{"SECRET_KEY":"$$x"}`,
+		"перевод строки":            `{"SECRET_KEY":"a\nOTHER=1"}`,
+		"табуляция":                 `{"SECRET_KEY":"a\tb"}`,
+		"DEL":                       `{"SECRET_KEY":"a\u007fb"}`,
+		"число":                     `{"NODE_PORT":2222}`,
+		"булево":                    `{"NODE_PORT":true}`,
+		"объект":                    `{"NODE_PORT":{"a":1}}`,
+		"строка вместо environment": `"NODE_PORT=1"`,
+		"не строка в списке":        `[1]`,
+	} {
+		if _, _, err := ComposeDoc(envDoc(env), spec()); !errors.Is(err, ErrComposeDenied) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// Нормализованный вид с лишней переменной — отказ.
+	sp := spec()
+	out, _, err := ComposeDoc(envDoc(`{"NODE_PORT":null,"SECRET_KEY":null}`), sp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := strings.Replace(string(out), `"NODE_PORT": "${TRASSA_V_NODE_PORT}"`, `"NODE_PORT": "${TRASSA_V_NODE_PORT}", "OTHER": "${TRASSA_V_OTHER}"`, 1)
+	if bad == string(out) {
+		t.Fatalf("нет NODE_PORT в %s", out)
+	}
+	if err := CheckNormalized([]byte(bad), sp); !errors.Is(err, ErrComposeDenied) {
+		t.Errorf("нормализованный вид с лишней переменной: %v", err)
+	}
+	// Значения переменных ноды после расшифровки — без управляющих символов; чужие переменные не затрагиваются.
+	if !sp.hostVars["NODE_PORT"] || !sp.hostVars["SECRET_KEY"] || len(sp.hostVars) != 2 {
+		t.Fatalf("переменные ноды: %v", sp.hostVars)
+	}
+	if err := hostVarValues([]string{"NODE_PORT=2222", "SECRET_KEY=eyJhbGciOi.x-y_z=", "OTHER=a\nb"}, sp.hostVars); err != nil {
+		t.Errorf("допустимые значения: %v", err)
+	}
+	for _, v := range []string{"SECRET_KEY=a\nOTHER=1", "SECRET_KEY=a\rb", "NODE_PORT=1\x00", "SECRET_KEY=a\x7fb", "SECRET_KEY=" + strings.Repeat("a", 8193)} {
+		if err := hostVarValues([]string{v}, sp.hostVars); !errors.Is(err, ErrComposeDenied) {
+			t.Errorf("%q: %v", v, err)
+		}
 	}
 }
