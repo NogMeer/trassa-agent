@@ -24,7 +24,24 @@ import (
 const (
 	maxComposeDepth    = 32
 	maxComposeServices = 20
+	maxNofile          = 1 << 20
 )
+
+// hostNetworkImages — образы, которым можно network_mode: host и cap_add: [NET_ADMIN] (решение
+// E25-routes-integrations, раздел 6): нода Remnawave слушает NODE_PORT и порты входящих Xray на адресах сервера
+// и с 2.8 сама ведёт свою таблицу nftables. Только эти репозитории и только без своей команды, точки входа, томов,
+// пользователя и сетей: в контейнере запускается ровно то, что собрано в образе.
+var hostNetworkImages = map[string]bool{"docker.io/remnawave/node": true}
+
+// hostNetworkKeys — ключи сервиса с network_mode: host (ports добавляет только маршрут, а у такого сервиса маршрута нет).
+var hostNetworkKeys = map[string]bool{"image": true, "environment": true, "restart": true, "network_mode": true,
+	"cap_add": true, "ulimits": true, "labels": true, "logging": true, "security_opt": true, "pull_policy": true,
+	"stop_grace_period": true, "deploy": true, "healthcheck": true}
+
+func repoOf(ref string) string {
+	repo, _, _ := strings.Cut(ref, "@")
+	return repo
+}
 
 var (
 	durationRe = regexp.MustCompile(`^(?:[0-9]+(?:\.[0-9]+)?(?:ns|us|ms|s|m|h))+$`)
@@ -609,10 +626,97 @@ func (c *composeChecker) ports(name string, v any, where string) error {
 	return nil
 }
 
+// ulimits — только nofile: число или {soft, hard}, от 1024 до 1048576, soft не больше hard.
+func (c *composeChecker) ulimits(v any, where string) (any, error) {
+	m, err := asMap(v, where)
+	if err != nil {
+		return nil, err
+	}
+	if err := keysIn(m, where, "nofile"); err != nil {
+		return nil, err
+	}
+	num := func(x any, w string) (int64, error) {
+		n, ok := x.(json.Number)
+		if !ok {
+			return 0, forbidden("%s: не число", w)
+		}
+		i, err := n.Int64()
+		if err != nil || i < 1024 || i > maxNofile {
+			return 0, forbidden("%s: от 1024 до %d", w, maxNofile)
+		}
+		return i, nil
+	}
+	switch x := m["nofile"].(type) {
+	case json.Number:
+		if _, err := num(x, where+".nofile"); err != nil {
+			return nil, err
+		}
+	case map[string]any:
+		if err := keysIn(x, where+".nofile", "soft", "hard"); err != nil {
+			return nil, err
+		}
+		soft, err := num(x["soft"], where+".nofile.soft")
+		if err != nil {
+			return nil, err
+		}
+		hard, err := num(x["hard"], where+".nofile.hard")
+		if err != nil {
+			return nil, err
+		}
+		if soft > hard {
+			return nil, forbidden("%s.nofile: soft больше hard", where)
+		}
+	default:
+		return nil, forbidden("%s.nofile", where)
+	}
+	return m, nil
+}
+
+// hostNetwork — network_mode: host и cap_add только у образа из hostNetworkImages и только с разрешёнными ключами.
+func (c *composeChecker) hostNetwork(name string, m map[string]any) error {
+	where := "services." + name
+	_, host := m["network_mode"]
+	_, caps := m["cap_add"]
+	if !host && !caps {
+		return nil
+	}
+	img, _ := m["image"].(string)
+	if !hostNetworkImages[repoOf(img)] {
+		return forbidden("%s: network_mode и cap_add — только у образа ноды Remnawave", where)
+	}
+	if !host {
+		return forbidden("%s.cap_add: только вместе с network_mode: host", where)
+	}
+	if m["network_mode"] != "host" {
+		return forbidden("%s.network_mode: только host", where)
+	}
+	if _, routed := c.s.Ports[name]; routed {
+		return forbidden("%s: у сервиса с network_mode: host нет маршрута", where)
+	}
+	for k := range m {
+		if !hostNetworkKeys[k] {
+			return forbidden("%s.%s: нельзя с network_mode: host", where, k)
+		}
+	}
+	if caps {
+		a, err := asList(m["cap_add"], where+".cap_add")
+		if err != nil {
+			return err
+		}
+		if len(a) != 1 || a[0] != "NET_ADMIN" {
+			return forbidden("%s.cap_add: только NET_ADMIN", where)
+		}
+	}
+	return nil
+}
+
 func (c *composeChecker) service(name string, v any) (map[string]any, error) {
 	where := "services." + name
 	m, err := asMap(v, where)
 	if err != nil {
+		return nil, err
+	}
+	if err := c.hostNetwork(name, m); err != nil {
 		return nil, err
 	}
 	out := map[string]any{}
@@ -620,6 +724,11 @@ func (c *composeChecker) service(name string, v any) (map[string]any, error) {
 		w := where + "." + k
 		var res any
 		switch k {
+		case "network_mode", "cap_add":
+			// Проверены в hostNetwork.
+			res = val
+		case "ulimits":
+			res, err = c.ulimits(val, w)
 		case "image":
 			s, _ := val.(string)
 			if err := PinnedImage(s); err != nil {
