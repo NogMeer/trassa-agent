@@ -588,6 +588,38 @@ func (r *run) log(stream agentv1.LogStream, text string) {
 
 func utf8RuneStart(b byte) bool { return b&0xC0 != 0x80 }
 
+// phaseStep — ключ шага плана панели для фазы (decisions/process-progress.md панели).
+var phaseStep = map[agentv1.OperationPhase]string{
+	agentv1.OperationPhase_OPERATION_PHASE_PREVIEW:        "preview",
+	agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK_POINT: "rollback_point",
+	agentv1.OperationPhase_OPERATION_PHASE_APPLY:          "apply",
+	agentv1.OperationPhase_OPERATION_PHASE_VERIFY:         "verify",
+	agentv1.OperationPhase_OPERATION_PHASE_AWAIT_CONFIRM:  "confirm",
+	agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK:       "rollback",
+}
+
+// setPhase меняет фазу и сразу шлёт кадр шага: панель видит начало этапа, даже если он ничего не пишет в вывод.
+// Кадр шага — seq 0 без текста: в журнал не попадает, старая панель его отбрасывает.
+func (r *run) setPhase(ph agentv1.OperationPhase) {
+	if r.phase == ph {
+		return
+	}
+	r.phase = ph
+	r.step(phaseStep[ph], agentv1.StepState_STEP_STATE_RUNNING, nil)
+}
+
+// step шлёт кадр шага; percent — готовность внутри шага (0–100) или nil.
+func (r *run) step(key string, state agentv1.StepState, percent *uint32) {
+	if key == "" || r.send == nil {
+		return
+	}
+	raw, _ := proto.Marshal(&agentv1.OperationProgress{
+		OperationId: r.body.GetOperationId(), Phase: r.phase,
+		Step: &agentv1.OperationStep{Key: key, State: state, Percent: percent},
+	})
+	_ = r.send(helperrpc.Response{Kind: helperrpc.KindProgress, Progress: raw})
+}
+
 func (r *run) system(format string, a ...any) {
 	r.log(agentv1.LogStream_LOG_STREAM_SYSTEM, fmt.Sprintf(format, a...))
 }
@@ -598,7 +630,7 @@ func (r *run) perform(ctx context.Context) *agentv1.OperationResult {
 		return r.failed(ops.CodeTypeUnknown, "нет обработчика")
 	}
 	if r.body.GetDryRun() {
-		r.phase = agentv1.OperationPhase_OPERATION_PHASE_PREVIEW
+		r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_PREVIEW)
 		if h.dry != nil {
 			return h.dry(ctx, r)
 		}
@@ -615,7 +647,7 @@ func (r *run) perform(ctx context.Context) *agentv1.OperationResult {
 		res.Preview = redactPreview(p)
 		return res
 	}
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_APPLY
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_APPLY)
 	return h.apply(ctx, r)
 }
 

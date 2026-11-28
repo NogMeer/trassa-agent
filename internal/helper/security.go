@@ -235,13 +235,13 @@ func (e *Executor) applyUpgrade(ctx context.Context, r *run) *agentv1.OperationR
 	if err != nil {
 		return r.failed(CodeUpgradeFailed, err.Error())
 	}
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_APPLY
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_APPLY)
 	n, err := security.Upgrade(ctx, e.Security, r.body.GetParams().GetPackagesUpgrade().GetScope())
 	if err != nil {
 		return r.failed(CodeUpgradeFailed, err.Error())
 	}
 	r.system("Обновлено пакетов: %d", n)
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_VERIFY
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_VERIFY)
 	if err := security.VerifyUpgrade(ctx, e.Security, before); err != nil {
 		return r.failed(CodeVerifyFailed, err.Error())
 	}

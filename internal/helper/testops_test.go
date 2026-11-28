@@ -82,6 +82,19 @@ func TestConfigWriteBreakVerify(t *testing.T) {
 	if len(o.progress) == 0 {
 		t.Fatal("нет вывода хода")
 	}
+	// Шаги: кадр на каждую фазу, seq 0 и без текста (в журнал панели не попадают), по порядку выполнения.
+	var keys []string
+	for _, pr := range o.progress {
+		if st := pr.GetStep(); st != nil {
+			if pr.GetSeq() != 0 || pr.GetChunk() != "" || st.GetState() != agentv1.StepState_STEP_STATE_RUNNING || st.Percent != nil {
+				t.Fatalf("кадр шага: %+v", pr)
+			}
+			keys = append(keys, st.GetKey())
+		}
+	}
+	if got := strings.Join(keys, ","); got != "apply,rollback_point,apply,verify,rollback" {
+		t.Fatalf("шаги: %s", got)
+	}
 }
 
 func TestRollbackUnavailable(t *testing.T) {

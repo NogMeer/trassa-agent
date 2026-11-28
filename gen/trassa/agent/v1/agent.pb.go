@@ -432,6 +432,61 @@ func (LogStream) EnumDescriptor() ([]byte, []int) {
 	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{6}
 }
 
+type StepState int32
+
+const (
+	StepState_STEP_STATE_UNSPECIFIED StepState = 0
+	StepState_STEP_STATE_RUNNING     StepState = 1
+	StepState_STEP_STATE_DONE        StepState = 2
+	StepState_STEP_STATE_FAILED      StepState = 3
+	StepState_STEP_STATE_SKIPPED     StepState = 4
+)
+
+// Enum value maps for StepState.
+var (
+	StepState_name = map[int32]string{
+		0: "STEP_STATE_UNSPECIFIED",
+		1: "STEP_STATE_RUNNING",
+		2: "STEP_STATE_DONE",
+		3: "STEP_STATE_FAILED",
+		4: "STEP_STATE_SKIPPED",
+	}
+	StepState_value = map[string]int32{
+		"STEP_STATE_UNSPECIFIED": 0,
+		"STEP_STATE_RUNNING":     1,
+		"STEP_STATE_DONE":        2,
+		"STEP_STATE_FAILED":      3,
+		"STEP_STATE_SKIPPED":     4,
+	}
+)
+
+func (x StepState) Enum() *StepState {
+	p := new(StepState)
+	*p = x
+	return p
+}
+
+func (x StepState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StepState) Descriptor() protoreflect.EnumDescriptor {
+	return file_trassa_agent_v1_agent_proto_enumTypes[7].Descriptor()
+}
+
+func (StepState) Type() protoreflect.EnumType {
+	return &file_trassa_agent_v1_agent_proto_enumTypes[7]
+}
+
+func (x StepState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StepState.Descriptor instead.
+func (StepState) EnumDescriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{7}
+}
+
 type OperationOutcome int32
 
 const (
@@ -472,11 +527,11 @@ func (x OperationOutcome) String() string {
 }
 
 func (OperationOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_trassa_agent_v1_agent_proto_enumTypes[7].Descriptor()
+	return file_trassa_agent_v1_agent_proto_enumTypes[8].Descriptor()
 }
 
 func (OperationOutcome) Type() protoreflect.EnumType {
-	return &file_trassa_agent_v1_agent_proto_enumTypes[7]
+	return &file_trassa_agent_v1_agent_proto_enumTypes[8]
 }
 
 func (x OperationOutcome) Number() protoreflect.EnumNumber {
@@ -485,7 +540,7 @@ func (x OperationOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OperationOutcome.Descriptor instead.
 func (OperationOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{7}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{8}
 }
 
 type FileChangeKind int32
@@ -524,11 +579,11 @@ func (x FileChangeKind) String() string {
 }
 
 func (FileChangeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_trassa_agent_v1_agent_proto_enumTypes[8].Descriptor()
+	return file_trassa_agent_v1_agent_proto_enumTypes[9].Descriptor()
 }
 
 func (FileChangeKind) Type() protoreflect.EnumType {
-	return &file_trassa_agent_v1_agent_proto_enumTypes[8]
+	return &file_trassa_agent_v1_agent_proto_enumTypes[9]
 }
 
 func (x FileChangeKind) Number() protoreflect.EnumNumber {
@@ -537,7 +592,7 @@ func (x FileChangeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FileChangeKind.Descriptor instead.
 func (FileChangeKind) EnumDescriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{8}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{9}
 }
 
 type EventSeverity int32
@@ -576,11 +631,11 @@ func (x EventSeverity) String() string {
 }
 
 func (EventSeverity) Descriptor() protoreflect.EnumDescriptor {
-	return file_trassa_agent_v1_agent_proto_enumTypes[9].Descriptor()
+	return file_trassa_agent_v1_agent_proto_enumTypes[10].Descriptor()
 }
 
 func (EventSeverity) Type() protoreflect.EnumType {
-	return &file_trassa_agent_v1_agent_proto_enumTypes[9]
+	return &file_trassa_agent_v1_agent_proto_enumTypes[10]
 }
 
 func (x EventSeverity) Number() protoreflect.EnumNumber {
@@ -589,7 +644,7 @@ func (x EventSeverity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EventSeverity.Descriptor instead.
 func (EventSeverity) EnumDescriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{9}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{10}
 }
 
 type LogLevel int32
@@ -631,11 +686,11 @@ func (x LogLevel) String() string {
 }
 
 func (LogLevel) Descriptor() protoreflect.EnumDescriptor {
-	return file_trassa_agent_v1_agent_proto_enumTypes[10].Descriptor()
+	return file_trassa_agent_v1_agent_proto_enumTypes[11].Descriptor()
 }
 
 func (LogLevel) Type() protoreflect.EnumType {
-	return &file_trassa_agent_v1_agent_proto_enumTypes[10]
+	return &file_trassa_agent_v1_agent_proto_enumTypes[11]
 }
 
 func (x LogLevel) Number() protoreflect.EnumNumber {
@@ -644,7 +699,7 @@ func (x LogLevel) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LogLevel.Descriptor instead.
 func (LogLevel) EnumDescriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{10}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{11}
 }
 
 type LogSourceKind int32
@@ -698,11 +753,11 @@ func (x LogSourceKind) String() string {
 }
 
 func (LogSourceKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_trassa_agent_v1_agent_proto_enumTypes[11].Descriptor()
+	return file_trassa_agent_v1_agent_proto_enumTypes[12].Descriptor()
 }
 
 func (LogSourceKind) Type() protoreflect.EnumType {
-	return &file_trassa_agent_v1_agent_proto_enumTypes[11]
+	return &file_trassa_agent_v1_agent_proto_enumTypes[12]
 }
 
 func (x LogSourceKind) Number() protoreflect.EnumNumber {
@@ -711,7 +766,7 @@ func (x LogSourceKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LogSourceKind.Descriptor instead.
 func (LogSourceKind) EnumDescriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{11}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{12}
 }
 
 // Агент → шлюз.
@@ -3664,7 +3719,11 @@ type OperationProgress struct {
 	// Ход бэкапа и восстановления (E13).
 	Backup *BackupProgress `protobuf:"bytes,6,opt,name=backup,proto3" json:"backup,omitempty"`
 	// Ход релиза и сборки (E17).
-	Deploy        *DeployProgress `protobuf:"bytes,7,opt,name=deploy,proto3" json:"deploy,omitempty"`
+	Deploy *DeployProgress `protobuf:"bytes,7,opt,name=deploy,proto3" json:"deploy,omitempty"`
+	// Шаг процесса (наглядный ход, decisions/process-progress.md панели): кадр шага идёт с seq = 0 и пустым chunk —
+	// старая панель отбрасывает его (seq < 1), журнал не растёт. Старый агент шага не шлёт: панель берёт шаг из phase
+	// кадров вывода.
+	Step          *OperationStep `protobuf:"bytes,8,opt,name=step,proto3" json:"step,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3746,6 +3805,76 @@ func (x *OperationProgress) GetDeploy() *DeployProgress {
 		return x.Deploy
 	}
 	return nil
+}
+
+func (x *OperationProgress) GetStep() *OperationStep {
+	if x != nil {
+		return x.Step
+	}
+	return nil
+}
+
+// key — шаг плана типа операции: фаза (preview, rollback_point, apply, verify, confirm, rollback) или свой шаг
+// обработчика; ключ вне плана панель не принимает. Начало шага закрывает предыдущие идущие шаги.
+type OperationStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	State StepState              `protobuf:"varint,2,opt,name=state,proto3,enum=trassa.agent.v1.StepState" json:"state,omitempty"`
+	// Готовность внутри шага, 0–100; нет — шаг без меры (крутилка).
+	Percent       *uint32 `protobuf:"varint,3,opt,name=percent,proto3,oneof" json:"percent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationStep) Reset() {
+	*x = OperationStep{}
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationStep) ProtoMessage() {}
+
+func (x *OperationStep) ProtoReflect() protoreflect.Message {
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationStep.ProtoReflect.Descriptor instead.
+func (*OperationStep) Descriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *OperationStep) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *OperationStep) GetState() StepState {
+	if x != nil {
+		return x.State
+	}
+	return StepState_STEP_STATE_UNSPECIFIED
+}
+
+func (x *OperationStep) GetPercent() uint32 {
+	if x != nil && x.Percent != nil {
+		return *x.Percent
+	}
+	return 0
 }
 
 type OperationResult struct {
@@ -3833,7 +3962,7 @@ type OperationResult struct {
 
 func (x *OperationResult) Reset() {
 	*x = OperationResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[26]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3845,7 +3974,7 @@ func (x *OperationResult) String() string {
 func (*OperationResult) ProtoMessage() {}
 
 func (x *OperationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[26]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3858,7 +3987,7 @@ func (x *OperationResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationResult.ProtoReflect.Descriptor instead.
 func (*OperationResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{26}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *OperationResult) GetOperationId() string {
@@ -4652,7 +4781,7 @@ type InboundAck struct {
 
 func (x *InboundAck) Reset() {
 	*x = InboundAck{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[27]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4664,7 +4793,7 @@ func (x *InboundAck) String() string {
 func (*InboundAck) ProtoMessage() {}
 
 func (x *InboundAck) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[27]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4677,7 +4806,7 @@ func (x *InboundAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InboundAck.ProtoReflect.Descriptor instead.
 func (*InboundAck) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{27}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *InboundAck) GetSeq() uint64 {
@@ -4699,7 +4828,7 @@ type Preview struct {
 
 func (x *Preview) Reset() {
 	*x = Preview{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[28]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4711,7 +4840,7 @@ func (x *Preview) String() string {
 func (*Preview) ProtoMessage() {}
 
 func (x *Preview) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[28]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4724,7 +4853,7 @@ func (x *Preview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Preview.ProtoReflect.Descriptor instead.
 func (*Preview) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{28}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Preview) GetSummary() string {
@@ -4767,7 +4896,7 @@ type FileChange struct {
 
 func (x *FileChange) Reset() {
 	*x = FileChange{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[29]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4779,7 +4908,7 @@ func (x *FileChange) String() string {
 func (*FileChange) ProtoMessage() {}
 
 func (x *FileChange) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[29]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4792,7 +4921,7 @@ func (x *FileChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChange.ProtoReflect.Descriptor instead.
 func (*FileChange) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{29}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *FileChange) GetPath() string {
@@ -4829,7 +4958,7 @@ type RollbackPoint struct {
 
 func (x *RollbackPoint) Reset() {
 	*x = RollbackPoint{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[30]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4841,7 +4970,7 @@ func (x *RollbackPoint) String() string {
 func (*RollbackPoint) ProtoMessage() {}
 
 func (x *RollbackPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[30]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4854,7 +4983,7 @@ func (x *RollbackPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackPoint.ProtoReflect.Descriptor instead.
 func (*RollbackPoint) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{30}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RollbackPoint) GetKind() RollbackKind {
@@ -4909,7 +5038,7 @@ type SystemInfoResult struct {
 
 func (x *SystemInfoResult) Reset() {
 	*x = SystemInfoResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[31]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4921,7 +5050,7 @@ func (x *SystemInfoResult) String() string {
 func (*SystemInfoResult) ProtoMessage() {}
 
 func (x *SystemInfoResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[31]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4934,7 +5063,7 @@ func (x *SystemInfoResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemInfoResult.ProtoReflect.Descriptor instead.
 func (*SystemInfoResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{31}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SystemInfoResult) GetHostname() string {
@@ -5054,7 +5183,7 @@ type SystemInventoryResult struct {
 
 func (x *SystemInventoryResult) Reset() {
 	*x = SystemInventoryResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[32]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5066,7 +5195,7 @@ func (x *SystemInventoryResult) String() string {
 func (*SystemInventoryResult) ProtoMessage() {}
 
 func (x *SystemInventoryResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[32]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5079,7 +5208,7 @@ func (x *SystemInventoryResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemInventoryResult.ProtoReflect.Descriptor instead.
 func (*SystemInventoryResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{32}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SystemInventoryResult) GetServices() []*ServiceEntry {
@@ -5123,7 +5252,7 @@ type ServiceEntry struct {
 
 func (x *ServiceEntry) Reset() {
 	*x = ServiceEntry{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[33]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5135,7 +5264,7 @@ func (x *ServiceEntry) String() string {
 func (*ServiceEntry) ProtoMessage() {}
 
 func (x *ServiceEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[33]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5148,7 +5277,7 @@ func (x *ServiceEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceEntry.ProtoReflect.Descriptor instead.
 func (*ServiceEntry) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{33}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ServiceEntry) GetName() string {
@@ -5213,7 +5342,7 @@ type ContainerEntry struct {
 
 func (x *ContainerEntry) Reset() {
 	*x = ContainerEntry{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[34]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5225,7 +5354,7 @@ func (x *ContainerEntry) String() string {
 func (*ContainerEntry) ProtoMessage() {}
 
 func (x *ContainerEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[34]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5238,7 +5367,7 @@ func (x *ContainerEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerEntry.ProtoReflect.Descriptor instead.
 func (*ContainerEntry) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{34}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ContainerEntry) GetName() string {
@@ -5309,7 +5438,7 @@ type PortEntry struct {
 
 func (x *PortEntry) Reset() {
 	*x = PortEntry{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[35]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5321,7 +5450,7 @@ func (x *PortEntry) String() string {
 func (*PortEntry) ProtoMessage() {}
 
 func (x *PortEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[35]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5334,7 +5463,7 @@ func (x *PortEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortEntry.ProtoReflect.Descriptor instead.
 func (*PortEntry) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{35}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *PortEntry) GetAddress() string {
@@ -5375,7 +5504,7 @@ type MetricsBatch struct {
 
 func (x *MetricsBatch) Reset() {
 	*x = MetricsBatch{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[36]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5387,7 +5516,7 @@ func (x *MetricsBatch) String() string {
 func (*MetricsBatch) ProtoMessage() {}
 
 func (x *MetricsBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[36]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5400,7 +5529,7 @@ func (x *MetricsBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MetricsBatch.ProtoReflect.Descriptor instead.
 func (*MetricsBatch) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{36}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *MetricsBatch) GetCollectedAtMs() int64 {
@@ -5429,7 +5558,7 @@ type Metric struct {
 
 func (x *Metric) Reset() {
 	*x = Metric{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[37]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5441,7 +5570,7 @@ func (x *Metric) String() string {
 func (*Metric) ProtoMessage() {}
 
 func (x *Metric) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[37]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5454,7 +5583,7 @@ func (x *Metric) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Metric.ProtoReflect.Descriptor instead.
 func (*Metric) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{37}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Metric) GetName() string {
@@ -5491,7 +5620,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[38]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5503,7 +5632,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[38]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5516,7 +5645,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{38}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Event) GetKind() string {
@@ -5570,7 +5699,7 @@ type LogChunk struct {
 
 func (x *LogChunk) Reset() {
 	*x = LogChunk{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[39]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5582,7 +5711,7 @@ func (x *LogChunk) String() string {
 func (*LogChunk) ProtoMessage() {}
 
 func (x *LogChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[39]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5595,7 +5724,7 @@ func (x *LogChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogChunk.ProtoReflect.Descriptor instead.
 func (*LogChunk) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{39}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *LogChunk) GetSubscriptionId() string {
@@ -5637,7 +5766,7 @@ type LogSource struct {
 
 func (x *LogSource) Reset() {
 	*x = LogSource{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[40]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5649,7 +5778,7 @@ func (x *LogSource) String() string {
 func (*LogSource) ProtoMessage() {}
 
 func (x *LogSource) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[40]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5662,7 +5791,7 @@ func (x *LogSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogSource.ProtoReflect.Descriptor instead.
 func (*LogSource) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{40}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *LogSource) GetKind() LogSourceKind {
@@ -5697,7 +5826,7 @@ type LogRecord struct {
 
 func (x *LogRecord) Reset() {
 	*x = LogRecord{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[41]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5709,7 +5838,7 @@ func (x *LogRecord) String() string {
 func (*LogRecord) ProtoMessage() {}
 
 func (x *LogRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[41]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5722,7 +5851,7 @@ func (x *LogRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogRecord.ProtoReflect.Descriptor instead.
 func (*LogRecord) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{41}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *LogRecord) GetTimeMs() int64 {
@@ -5779,7 +5908,7 @@ type LogSourceStatus struct {
 
 func (x *LogSourceStatus) Reset() {
 	*x = LogSourceStatus{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[42]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5791,7 +5920,7 @@ func (x *LogSourceStatus) String() string {
 func (*LogSourceStatus) ProtoMessage() {}
 
 func (x *LogSourceStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[42]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5804,7 +5933,7 @@ func (x *LogSourceStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogSourceStatus.ProtoReflect.Descriptor instead.
 func (*LogSourceStatus) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{42}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *LogSourceStatus) GetSource() *LogSource {
@@ -5837,7 +5966,7 @@ type LogsSubscribeResult struct {
 
 func (x *LogsSubscribeResult) Reset() {
 	*x = LogsSubscribeResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[43]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5849,7 +5978,7 @@ func (x *LogsSubscribeResult) String() string {
 func (*LogsSubscribeResult) ProtoMessage() {}
 
 func (x *LogsSubscribeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[43]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5862,7 +5991,7 @@ func (x *LogsSubscribeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogsSubscribeResult.ProtoReflect.Descriptor instead.
 func (*LogsSubscribeResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{43}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *LogsSubscribeResult) GetSources() []*LogSourceStatus {
@@ -5883,7 +6012,7 @@ type LogsReadResult struct {
 
 func (x *LogsReadResult) Reset() {
 	*x = LogsReadResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[44]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5895,7 +6024,7 @@ func (x *LogsReadResult) String() string {
 func (*LogsReadResult) ProtoMessage() {}
 
 func (x *LogsReadResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[44]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5908,7 +6037,7 @@ func (x *LogsReadResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogsReadResult.ProtoReflect.Descriptor instead.
 func (*LogsReadResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{44}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *LogsReadResult) GetRecords() []*LogRecord {
@@ -5936,7 +6065,7 @@ type Subscribe struct {
 
 func (x *Subscribe) Reset() {
 	*x = Subscribe{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[45]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5948,7 +6077,7 @@ func (x *Subscribe) String() string {
 func (*Subscribe) ProtoMessage() {}
 
 func (x *Subscribe) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[45]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5961,7 +6090,7 @@ func (x *Subscribe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Subscribe.ProtoReflect.Descriptor instead.
 func (*Subscribe) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{45}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *Subscribe) GetSubscriptionId() string {
@@ -5994,7 +6123,7 @@ type Unsubscribe struct {
 
 func (x *Unsubscribe) Reset() {
 	*x = Unsubscribe{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[46]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6006,7 +6135,7 @@ func (x *Unsubscribe) String() string {
 func (*Unsubscribe) ProtoMessage() {}
 
 func (x *Unsubscribe) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[46]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6019,7 +6148,7 @@ func (x *Unsubscribe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unsubscribe.ProtoReflect.Descriptor instead.
 func (*Unsubscribe) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{46}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Unsubscribe) GetSubscriptionId() string {
@@ -6045,7 +6174,7 @@ type NetCheckParams struct {
 
 func (x *NetCheckParams) Reset() {
 	*x = NetCheckParams{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[47]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6057,7 +6186,7 @@ func (x *NetCheckParams) String() string {
 func (*NetCheckParams) ProtoMessage() {}
 
 func (x *NetCheckParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[47]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6070,7 +6199,7 @@ func (x *NetCheckParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetCheckParams.ProtoReflect.Descriptor instead.
 func (*NetCheckParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{47}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *NetCheckParams) GetHost() string {
@@ -6107,7 +6236,7 @@ type NetCheckResult struct {
 
 func (x *NetCheckResult) Reset() {
 	*x = NetCheckResult{}
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[48]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6119,7 +6248,7 @@ func (x *NetCheckResult) String() string {
 func (*NetCheckResult) ProtoMessage() {}
 
 func (x *NetCheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_agent_proto_msgTypes[48]
+	mi := &file_trassa_agent_v1_agent_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6132,7 +6261,7 @@ func (x *NetCheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetCheckResult.ProtoReflect.Descriptor instead.
 func (*NetCheckResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{48}
+	return file_trassa_agent_v1_agent_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *NetCheckResult) GetReachable() bool {
@@ -6368,7 +6497,7 @@ const file_trassa_agent_v1_agent_proto_rawDesc = "" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12\x1a\n" +
 	"\baccepted\x18\x02 \x01(\bR\baccepted\x12\x1f\n" +
 	"\vreject_code\x18\x03 \x01(\tR\n" +
-	"rejectCode\"\xbb\x02\n" +
+	"rejectCode\"\xef\x02\n" +
 	"\x11OperationProgress\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\rR\x03seq\x125\n" +
@@ -6376,7 +6505,14 @@ const file_trassa_agent_v1_agent_proto_rawDesc = "" +
 	"\x06stream\x18\x04 \x01(\x0e2\x1a.trassa.agent.v1.LogStreamR\x06stream\x12\x14\n" +
 	"\x05chunk\x18\x05 \x01(\tR\x05chunk\x127\n" +
 	"\x06backup\x18\x06 \x01(\v2\x1f.trassa.agent.v1.BackupProgressR\x06backup\x127\n" +
-	"\x06deploy\x18\a \x01(\v2\x1f.trassa.agent.v1.DeployProgressR\x06deploy\"\xe6\x1f\n" +
+	"\x06deploy\x18\a \x01(\v2\x1f.trassa.agent.v1.DeployProgressR\x06deploy\x122\n" +
+	"\x04step\x18\b \x01(\v2\x1e.trassa.agent.v1.OperationStepR\x04step\"~\n" +
+	"\rOperationStep\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x120\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1a.trassa.agent.v1.StepStateR\x05state\x12\x1d\n" +
+	"\apercent\x18\x03 \x01(\rH\x00R\apercent\x88\x01\x01B\n" +
+	"\n" +
+	"\b_percent\"\xe6\x1f\n" +
 	"\x0fOperationResult\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12;\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2!.trassa.agent.v1.OperationOutcomeR\aoutcome\x12\x1d\n" +
@@ -6619,7 +6755,13 @@ const file_trassa_agent_v1_agent_proto_rawDesc = "" +
 	"\x16LOG_STREAM_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LOG_STREAM_STDOUT\x10\x01\x12\x15\n" +
 	"\x11LOG_STREAM_STDERR\x10\x02\x12\x15\n" +
-	"\x11LOG_STREAM_SYSTEM\x10\x03*\xbf\x01\n" +
+	"\x11LOG_STREAM_SYSTEM\x10\x03*\x83\x01\n" +
+	"\tStepState\x12\x1a\n" +
+	"\x16STEP_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12STEP_STATE_RUNNING\x10\x01\x12\x13\n" +
+	"\x0fSTEP_STATE_DONE\x10\x02\x12\x15\n" +
+	"\x11STEP_STATE_FAILED\x10\x03\x12\x16\n" +
+	"\x12STEP_STATE_SKIPPED\x10\x04*\xbf\x01\n" +
 	"\x10OperationOutcome\x12!\n" +
 	"\x1dOPERATION_OUTCOME_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bOPERATION_OUTCOME_SUCCEEDED\x10\x01\x12\x1c\n" +
@@ -6663,8 +6805,8 @@ func file_trassa_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_trassa_agent_v1_agent_proto_rawDescData
 }
 
-var file_trassa_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_trassa_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
+var file_trassa_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
+var file_trassa_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_trassa_agent_v1_agent_proto_goTypes = []any{
 	(ProtocolVersion)(0),                   // 0: trassa.agent.v1.ProtocolVersion
 	(CloseReason)(0),                       // 1: trassa.agent.v1.CloseReason
@@ -6673,342 +6815,346 @@ var file_trassa_agent_v1_agent_proto_goTypes = []any{
 	(RebindFailure)(0),                     // 4: trassa.agent.v1.RebindFailure
 	(OperationPhase)(0),                    // 5: trassa.agent.v1.OperationPhase
 	(LogStream)(0),                         // 6: trassa.agent.v1.LogStream
-	(OperationOutcome)(0),                  // 7: trassa.agent.v1.OperationOutcome
-	(FileChangeKind)(0),                    // 8: trassa.agent.v1.FileChangeKind
-	(EventSeverity)(0),                     // 9: trassa.agent.v1.EventSeverity
-	(LogLevel)(0),                          // 10: trassa.agent.v1.LogLevel
-	(LogSourceKind)(0),                     // 11: trassa.agent.v1.LogSourceKind
-	(*AgentMessage)(nil),                   // 12: trassa.agent.v1.AgentMessage
-	(*GatewayMessage)(nil),                 // 13: trassa.agent.v1.GatewayMessage
-	(*Challenge)(nil),                      // 14: trassa.agent.v1.Challenge
-	(*Hello)(nil),                          // 15: trassa.agent.v1.Hello
-	(*Welcome)(nil),                        // 16: trassa.agent.v1.Welcome
-	(*Heartbeat)(nil),                      // 17: trassa.agent.v1.Heartbeat
-	(*Close)(nil),                          // 18: trassa.agent.v1.Close
-	(*SignedOperation)(nil),                // 19: trassa.agent.v1.SignedOperation
-	(*OperationBody)(nil),                  // 20: trassa.agent.v1.OperationBody
-	(*OperationParams)(nil),                // 21: trassa.agent.v1.OperationParams
-	(*SystemInfoParams)(nil),               // 22: trassa.agent.v1.SystemInfoParams
-	(*SystemInventoryParams)(nil),          // 23: trassa.agent.v1.SystemInventoryParams
-	(*AgentUpdateParams)(nil),              // 24: trassa.agent.v1.AgentUpdateParams
-	(*ReleaseArtifact)(nil),                // 25: trassa.agent.v1.ReleaseArtifact
-	(*AgentRebindParams)(nil),              // 26: trassa.agent.v1.AgentRebindParams
-	(*RebindPanelKey)(nil),                 // 27: trassa.agent.v1.RebindPanelKey
-	(*AgentRebindResult)(nil),              // 28: trassa.agent.v1.AgentRebindResult
-	(*AgentUninstallParams)(nil),           // 29: trassa.agent.v1.AgentUninstallParams
-	(*RollbackRestoreParams)(nil),          // 30: trassa.agent.v1.RollbackRestoreParams
-	(*LogsSubscribeParams)(nil),            // 31: trassa.agent.v1.LogsSubscribeParams
-	(*LogsReadParams)(nil),                 // 32: trassa.agent.v1.LogsReadParams
-	(*TestConfigWriteParams)(nil),          // 33: trassa.agent.v1.TestConfigWriteParams
-	(*SignedConfirm)(nil),                  // 34: trassa.agent.v1.SignedConfirm
-	(*ConfirmBody)(nil),                    // 35: trassa.agent.v1.ConfirmBody
-	(*OperationAck)(nil),                   // 36: trassa.agent.v1.OperationAck
-	(*OperationProgress)(nil),              // 37: trassa.agent.v1.OperationProgress
-	(*OperationResult)(nil),                // 38: trassa.agent.v1.OperationResult
-	(*InboundAck)(nil),                     // 39: trassa.agent.v1.InboundAck
-	(*Preview)(nil),                        // 40: trassa.agent.v1.Preview
-	(*FileChange)(nil),                     // 41: trassa.agent.v1.FileChange
-	(*RollbackPoint)(nil),                  // 42: trassa.agent.v1.RollbackPoint
-	(*SystemInfoResult)(nil),               // 43: trassa.agent.v1.SystemInfoResult
-	(*SystemInventoryResult)(nil),          // 44: trassa.agent.v1.SystemInventoryResult
-	(*ServiceEntry)(nil),                   // 45: trassa.agent.v1.ServiceEntry
-	(*ContainerEntry)(nil),                 // 46: trassa.agent.v1.ContainerEntry
-	(*PortEntry)(nil),                      // 47: trassa.agent.v1.PortEntry
-	(*MetricsBatch)(nil),                   // 48: trassa.agent.v1.MetricsBatch
-	(*Metric)(nil),                         // 49: trassa.agent.v1.Metric
-	(*Event)(nil),                          // 50: trassa.agent.v1.Event
-	(*LogChunk)(nil),                       // 51: trassa.agent.v1.LogChunk
-	(*LogSource)(nil),                      // 52: trassa.agent.v1.LogSource
-	(*LogRecord)(nil),                      // 53: trassa.agent.v1.LogRecord
-	(*LogSourceStatus)(nil),                // 54: trassa.agent.v1.LogSourceStatus
-	(*LogsSubscribeResult)(nil),            // 55: trassa.agent.v1.LogsSubscribeResult
-	(*LogsReadResult)(nil),                 // 56: trassa.agent.v1.LogsReadResult
-	(*Subscribe)(nil),                      // 57: trassa.agent.v1.Subscribe
-	(*Unsubscribe)(nil),                    // 58: trassa.agent.v1.Unsubscribe
-	(*NetCheckParams)(nil),                 // 59: trassa.agent.v1.NetCheckParams
-	(*NetCheckResult)(nil),                 // 60: trassa.agent.v1.NetCheckResult
-	nil,                                    // 61: trassa.agent.v1.Metric.LabelsEntry
-	nil,                                    // 62: trassa.agent.v1.Event.AttributesEntry
-	nil,                                    // 63: trassa.agent.v1.LogRecord.FieldsEntry
-	nil,                                    // 64: trassa.agent.v1.Subscribe.OptionsEntry
-	(*TerminalServerFrame)(nil),            // 65: trassa.agent.v1.TerminalServerFrame
-	(*TerminalClientFrame)(nil),            // 66: trassa.agent.v1.TerminalClientFrame
-	(*SignedTerminalRenew)(nil),            // 67: trassa.agent.v1.SignedTerminalRenew
-	(*SignedCancel)(nil),                   // 68: trassa.agent.v1.SignedCancel
-	(*SecurityScanParams)(nil),             // 69: trassa.agent.v1.SecurityScanParams
-	(*PackagesListUpdatesParams)(nil),      // 70: trassa.agent.v1.PackagesListUpdatesParams
-	(*SecurityFixParams)(nil),              // 71: trassa.agent.v1.SecurityFixParams
-	(*SshHardenParams)(nil),                // 72: trassa.agent.v1.SshHardenParams
-	(*FirewallPlanParams)(nil),             // 73: trassa.agent.v1.FirewallPlanParams
-	(*FirewallApplyParams)(nil),            // 74: trassa.agent.v1.FirewallApplyParams
-	(*PackagesUpgradeParams)(nil),          // 75: trassa.agent.v1.PackagesUpgradeParams
-	(*SystemRebootParams)(nil),             // 76: trassa.agent.v1.SystemRebootParams
-	(*ServiceRestartParams)(nil),           // 77: trassa.agent.v1.ServiceRestartParams
-	(*SecurityBaselineAcceptParams)(nil),   // 78: trassa.agent.v1.SecurityBaselineAcceptParams
-	(*WireguardInspectParams)(nil),         // 79: trassa.agent.v1.WireguardInspectParams
-	(*WireguardKeygenParams)(nil),          // 80: trassa.agent.v1.WireguardKeygenParams
-	(*WireguardApplyParams)(nil),           // 81: trassa.agent.v1.WireguardApplyParams
-	(*WireguardRemoveParams)(nil),          // 82: trassa.agent.v1.WireguardRemoveParams
-	(*BackupInitParams)(nil),               // 83: trassa.agent.v1.BackupInitParams
-	(*BackupRunParams)(nil),                // 84: trassa.agent.v1.BackupRunParams
-	(*BackupVerifyParams)(nil),             // 85: trassa.agent.v1.BackupVerifyParams
-	(*BackupRestoreParams)(nil),            // 86: trassa.agent.v1.BackupRestoreParams
-	(*BackupDiscoverParams)(nil),           // 87: trassa.agent.v1.BackupDiscoverParams
-	(*BackupSnapshotsParams)(nil),          // 88: trassa.agent.v1.BackupSnapshotsParams
-	(*BackupBrowseParams)(nil),             // 89: trassa.agent.v1.BackupBrowseParams
-	(*BackupPruneParams)(nil),              // 90: trassa.agent.v1.BackupPruneParams
-	(*BackupTargetEnsureParams)(nil),       // 91: trassa.agent.v1.BackupTargetEnsureParams
-	(*BackupTargetRemoveParams)(nil),       // 92: trassa.agent.v1.BackupTargetRemoveParams
-	(*BackupUnconfigureParams)(nil),        // 93: trassa.agent.v1.BackupUnconfigureParams
-	(*SshCaTrustParams)(nil),               // 94: trassa.agent.v1.SshCaTrustParams
-	(*SshCaUntrustParams)(nil),             // 95: trassa.agent.v1.SshCaUntrustParams
-	(*AccessUserEnsureParams)(nil),         // 96: trassa.agent.v1.AccessUserEnsureParams
-	(*AccessUserRemoveParams)(nil),         // 97: trassa.agent.v1.AccessUserRemoveParams
-	(*TerminalOpenParams)(nil),             // 98: trassa.agent.v1.TerminalOpenParams
-	(*AccessSessionsTerminateParams)(nil),  // 99: trassa.agent.v1.AccessSessionsTerminateParams
-	(*AccessRescueGrantParams)(nil),        // 100: trassa.agent.v1.AccessRescueGrantParams
-	(*AccessStateReadParams)(nil),          // 101: trassa.agent.v1.AccessStateReadParams
-	(*AccessRescueRevokeParams)(nil),       // 102: trassa.agent.v1.AccessRescueRevokeParams
-	(*DockerEnsureParams)(nil),             // 103: trassa.agent.v1.DockerEnsureParams
-	(*ProxyEnsureParams)(nil),              // 104: trassa.agent.v1.ProxyEnsureParams
-	(*ProxyRouteApplyParams)(nil),          // 105: trassa.agent.v1.ProxyRouteApplyParams
-	(*DeployBuildParams)(nil),              // 106: trassa.agent.v1.DeployBuildParams
-	(*DeployReleaseParams)(nil),            // 107: trassa.agent.v1.DeployReleaseParams
-	(*DeployRollbackParams)(nil),           // 108: trassa.agent.v1.DeployRollbackParams
-	(*DeployControlParams)(nil),            // 109: trassa.agent.v1.DeployControlParams
-	(*DeployRemoveParams)(nil),             // 110: trassa.agent.v1.DeployRemoveParams
-	(*DeployInspectParams)(nil),            // 111: trassa.agent.v1.DeployInspectParams
-	(*DeployImagesPruneParams)(nil),        // 112: trassa.agent.v1.DeployImagesPruneParams
-	(*BackupTargetRevokeReaderParams)(nil), // 113: trassa.agent.v1.BackupTargetRevokeReaderParams
-	(*DiskCleanupParams)(nil),              // 114: trassa.agent.v1.DiskCleanupParams
-	(*CertRenewParams)(nil),                // 115: trassa.agent.v1.CertRenewParams
-	(*CertAutorenewParams)(nil),            // 116: trassa.agent.v1.CertAutorenewParams
-	(*DiskUsageParams)(nil),                // 117: trassa.agent.v1.DiskUsageParams
-	(*ConfigReadParams)(nil),               // 118: trassa.agent.v1.ConfigReadParams
-	(*ExecRunParams)(nil),                  // 119: trassa.agent.v1.ExecRunParams
-	(*VpnProbeEnsureParams)(nil),           // 120: trassa.agent.v1.VpnProbeEnsureParams
-	(*VpnProbeRunParams)(nil),              // 121: trassa.agent.v1.VpnProbeRunParams
-	(*ContainerUpdateParams)(nil),          // 122: trassa.agent.v1.ContainerUpdateParams
-	(*BackupProgress)(nil),                 // 123: trassa.agent.v1.BackupProgress
-	(*DeployProgress)(nil),                 // 124: trassa.agent.v1.DeployProgress
-	(*SecurityScanResult)(nil),             // 125: trassa.agent.v1.SecurityScanResult
-	(*PackagesListUpdatesResult)(nil),      // 126: trassa.agent.v1.PackagesListUpdatesResult
-	(*FirewallPlanResult)(nil),             // 127: trassa.agent.v1.FirewallPlanResult
-	(*WireguardInspectResult)(nil),         // 128: trassa.agent.v1.WireguardInspectResult
-	(*WireguardKeygenResult)(nil),          // 129: trassa.agent.v1.WireguardKeygenResult
-	(*WireguardApplyResult)(nil),           // 130: trassa.agent.v1.WireguardApplyResult
-	(*BackupInitResult)(nil),               // 131: trassa.agent.v1.BackupInitResult
-	(*BackupRunResult)(nil),                // 132: trassa.agent.v1.BackupRunResult
-	(*BackupVerifyResult)(nil),             // 133: trassa.agent.v1.BackupVerifyResult
-	(*BackupRestoreResult)(nil),            // 134: trassa.agent.v1.BackupRestoreResult
-	(*BackupDiscoverResult)(nil),           // 135: trassa.agent.v1.BackupDiscoverResult
-	(*BackupSnapshotsResult)(nil),          // 136: trassa.agent.v1.BackupSnapshotsResult
-	(*BackupBrowseResult)(nil),             // 137: trassa.agent.v1.BackupBrowseResult
-	(*BackupPruneResult)(nil),              // 138: trassa.agent.v1.BackupPruneResult
-	(*BackupTargetEnsureResult)(nil),       // 139: trassa.agent.v1.BackupTargetEnsureResult
-	(*AccessStateResult)(nil),              // 140: trassa.agent.v1.AccessStateResult
-	(*SshCaTrustResult)(nil),               // 141: trassa.agent.v1.SshCaTrustResult
-	(*AccessUserEnsureResult)(nil),         // 142: trassa.agent.v1.AccessUserEnsureResult
-	(*AccessUserRemoveResult)(nil),         // 143: trassa.agent.v1.AccessUserRemoveResult
-	(*AccessSessionsTerminateResult)(nil),  // 144: trassa.agent.v1.AccessSessionsTerminateResult
-	(*AccessRescueGrantResult)(nil),        // 145: trassa.agent.v1.AccessRescueGrantResult
-	(*TerminalSessionResult)(nil),          // 146: trassa.agent.v1.TerminalSessionResult
-	(*DockerEnsureResult)(nil),             // 147: trassa.agent.v1.DockerEnsureResult
-	(*ProxyEnsureResult)(nil),              // 148: trassa.agent.v1.ProxyEnsureResult
-	(*ProxyRouteApplyResult)(nil),          // 149: trassa.agent.v1.ProxyRouteApplyResult
-	(*DeployBuildResult)(nil),              // 150: trassa.agent.v1.DeployBuildResult
-	(*DeployReleaseResult)(nil),            // 151: trassa.agent.v1.DeployReleaseResult
-	(*DeployInspectResult)(nil),            // 152: trassa.agent.v1.DeployInspectResult
-	(*DeployRemoveResult)(nil),             // 153: trassa.agent.v1.DeployRemoveResult
-	(*DeployImagesPruneResult)(nil),        // 154: trassa.agent.v1.DeployImagesPruneResult
-	(*ServiceRestartResult)(nil),           // 155: trassa.agent.v1.ServiceRestartResult
-	(*DiskCleanupResult)(nil),              // 156: trassa.agent.v1.DiskCleanupResult
-	(*CertRenewResult)(nil),                // 157: trassa.agent.v1.CertRenewResult
-	(*CertAutorenewResult)(nil),            // 158: trassa.agent.v1.CertAutorenewResult
-	(*DiskUsageResult)(nil),                // 159: trassa.agent.v1.DiskUsageResult
-	(*ConfigReadResult)(nil),               // 160: trassa.agent.v1.ConfigReadResult
-	(*ExecRunResult)(nil),                  // 161: trassa.agent.v1.ExecRunResult
-	(*VpnProbeEnsureResult)(nil),           // 162: trassa.agent.v1.VpnProbeEnsureResult
-	(*VpnProbeRunResult)(nil),              // 163: trassa.agent.v1.VpnProbeRunResult
-	(*ContainerUpdateResult)(nil),          // 164: trassa.agent.v1.ContainerUpdateResult
+	(StepState)(0),                         // 7: trassa.agent.v1.StepState
+	(OperationOutcome)(0),                  // 8: trassa.agent.v1.OperationOutcome
+	(FileChangeKind)(0),                    // 9: trassa.agent.v1.FileChangeKind
+	(EventSeverity)(0),                     // 10: trassa.agent.v1.EventSeverity
+	(LogLevel)(0),                          // 11: trassa.agent.v1.LogLevel
+	(LogSourceKind)(0),                     // 12: trassa.agent.v1.LogSourceKind
+	(*AgentMessage)(nil),                   // 13: trassa.agent.v1.AgentMessage
+	(*GatewayMessage)(nil),                 // 14: trassa.agent.v1.GatewayMessage
+	(*Challenge)(nil),                      // 15: trassa.agent.v1.Challenge
+	(*Hello)(nil),                          // 16: trassa.agent.v1.Hello
+	(*Welcome)(nil),                        // 17: trassa.agent.v1.Welcome
+	(*Heartbeat)(nil),                      // 18: trassa.agent.v1.Heartbeat
+	(*Close)(nil),                          // 19: trassa.agent.v1.Close
+	(*SignedOperation)(nil),                // 20: trassa.agent.v1.SignedOperation
+	(*OperationBody)(nil),                  // 21: trassa.agent.v1.OperationBody
+	(*OperationParams)(nil),                // 22: trassa.agent.v1.OperationParams
+	(*SystemInfoParams)(nil),               // 23: trassa.agent.v1.SystemInfoParams
+	(*SystemInventoryParams)(nil),          // 24: trassa.agent.v1.SystemInventoryParams
+	(*AgentUpdateParams)(nil),              // 25: trassa.agent.v1.AgentUpdateParams
+	(*ReleaseArtifact)(nil),                // 26: trassa.agent.v1.ReleaseArtifact
+	(*AgentRebindParams)(nil),              // 27: trassa.agent.v1.AgentRebindParams
+	(*RebindPanelKey)(nil),                 // 28: trassa.agent.v1.RebindPanelKey
+	(*AgentRebindResult)(nil),              // 29: trassa.agent.v1.AgentRebindResult
+	(*AgentUninstallParams)(nil),           // 30: trassa.agent.v1.AgentUninstallParams
+	(*RollbackRestoreParams)(nil),          // 31: trassa.agent.v1.RollbackRestoreParams
+	(*LogsSubscribeParams)(nil),            // 32: trassa.agent.v1.LogsSubscribeParams
+	(*LogsReadParams)(nil),                 // 33: trassa.agent.v1.LogsReadParams
+	(*TestConfigWriteParams)(nil),          // 34: trassa.agent.v1.TestConfigWriteParams
+	(*SignedConfirm)(nil),                  // 35: trassa.agent.v1.SignedConfirm
+	(*ConfirmBody)(nil),                    // 36: trassa.agent.v1.ConfirmBody
+	(*OperationAck)(nil),                   // 37: trassa.agent.v1.OperationAck
+	(*OperationProgress)(nil),              // 38: trassa.agent.v1.OperationProgress
+	(*OperationStep)(nil),                  // 39: trassa.agent.v1.OperationStep
+	(*OperationResult)(nil),                // 40: trassa.agent.v1.OperationResult
+	(*InboundAck)(nil),                     // 41: trassa.agent.v1.InboundAck
+	(*Preview)(nil),                        // 42: trassa.agent.v1.Preview
+	(*FileChange)(nil),                     // 43: trassa.agent.v1.FileChange
+	(*RollbackPoint)(nil),                  // 44: trassa.agent.v1.RollbackPoint
+	(*SystemInfoResult)(nil),               // 45: trassa.agent.v1.SystemInfoResult
+	(*SystemInventoryResult)(nil),          // 46: trassa.agent.v1.SystemInventoryResult
+	(*ServiceEntry)(nil),                   // 47: trassa.agent.v1.ServiceEntry
+	(*ContainerEntry)(nil),                 // 48: trassa.agent.v1.ContainerEntry
+	(*PortEntry)(nil),                      // 49: trassa.agent.v1.PortEntry
+	(*MetricsBatch)(nil),                   // 50: trassa.agent.v1.MetricsBatch
+	(*Metric)(nil),                         // 51: trassa.agent.v1.Metric
+	(*Event)(nil),                          // 52: trassa.agent.v1.Event
+	(*LogChunk)(nil),                       // 53: trassa.agent.v1.LogChunk
+	(*LogSource)(nil),                      // 54: trassa.agent.v1.LogSource
+	(*LogRecord)(nil),                      // 55: trassa.agent.v1.LogRecord
+	(*LogSourceStatus)(nil),                // 56: trassa.agent.v1.LogSourceStatus
+	(*LogsSubscribeResult)(nil),            // 57: trassa.agent.v1.LogsSubscribeResult
+	(*LogsReadResult)(nil),                 // 58: trassa.agent.v1.LogsReadResult
+	(*Subscribe)(nil),                      // 59: trassa.agent.v1.Subscribe
+	(*Unsubscribe)(nil),                    // 60: trassa.agent.v1.Unsubscribe
+	(*NetCheckParams)(nil),                 // 61: trassa.agent.v1.NetCheckParams
+	(*NetCheckResult)(nil),                 // 62: trassa.agent.v1.NetCheckResult
+	nil,                                    // 63: trassa.agent.v1.Metric.LabelsEntry
+	nil,                                    // 64: trassa.agent.v1.Event.AttributesEntry
+	nil,                                    // 65: trassa.agent.v1.LogRecord.FieldsEntry
+	nil,                                    // 66: trassa.agent.v1.Subscribe.OptionsEntry
+	(*TerminalServerFrame)(nil),            // 67: trassa.agent.v1.TerminalServerFrame
+	(*TerminalClientFrame)(nil),            // 68: trassa.agent.v1.TerminalClientFrame
+	(*SignedTerminalRenew)(nil),            // 69: trassa.agent.v1.SignedTerminalRenew
+	(*SignedCancel)(nil),                   // 70: trassa.agent.v1.SignedCancel
+	(*SecurityScanParams)(nil),             // 71: trassa.agent.v1.SecurityScanParams
+	(*PackagesListUpdatesParams)(nil),      // 72: trassa.agent.v1.PackagesListUpdatesParams
+	(*SecurityFixParams)(nil),              // 73: trassa.agent.v1.SecurityFixParams
+	(*SshHardenParams)(nil),                // 74: trassa.agent.v1.SshHardenParams
+	(*FirewallPlanParams)(nil),             // 75: trassa.agent.v1.FirewallPlanParams
+	(*FirewallApplyParams)(nil),            // 76: trassa.agent.v1.FirewallApplyParams
+	(*PackagesUpgradeParams)(nil),          // 77: trassa.agent.v1.PackagesUpgradeParams
+	(*SystemRebootParams)(nil),             // 78: trassa.agent.v1.SystemRebootParams
+	(*ServiceRestartParams)(nil),           // 79: trassa.agent.v1.ServiceRestartParams
+	(*SecurityBaselineAcceptParams)(nil),   // 80: trassa.agent.v1.SecurityBaselineAcceptParams
+	(*WireguardInspectParams)(nil),         // 81: trassa.agent.v1.WireguardInspectParams
+	(*WireguardKeygenParams)(nil),          // 82: trassa.agent.v1.WireguardKeygenParams
+	(*WireguardApplyParams)(nil),           // 83: trassa.agent.v1.WireguardApplyParams
+	(*WireguardRemoveParams)(nil),          // 84: trassa.agent.v1.WireguardRemoveParams
+	(*BackupInitParams)(nil),               // 85: trassa.agent.v1.BackupInitParams
+	(*BackupRunParams)(nil),                // 86: trassa.agent.v1.BackupRunParams
+	(*BackupVerifyParams)(nil),             // 87: trassa.agent.v1.BackupVerifyParams
+	(*BackupRestoreParams)(nil),            // 88: trassa.agent.v1.BackupRestoreParams
+	(*BackupDiscoverParams)(nil),           // 89: trassa.agent.v1.BackupDiscoverParams
+	(*BackupSnapshotsParams)(nil),          // 90: trassa.agent.v1.BackupSnapshotsParams
+	(*BackupBrowseParams)(nil),             // 91: trassa.agent.v1.BackupBrowseParams
+	(*BackupPruneParams)(nil),              // 92: trassa.agent.v1.BackupPruneParams
+	(*BackupTargetEnsureParams)(nil),       // 93: trassa.agent.v1.BackupTargetEnsureParams
+	(*BackupTargetRemoveParams)(nil),       // 94: trassa.agent.v1.BackupTargetRemoveParams
+	(*BackupUnconfigureParams)(nil),        // 95: trassa.agent.v1.BackupUnconfigureParams
+	(*SshCaTrustParams)(nil),               // 96: trassa.agent.v1.SshCaTrustParams
+	(*SshCaUntrustParams)(nil),             // 97: trassa.agent.v1.SshCaUntrustParams
+	(*AccessUserEnsureParams)(nil),         // 98: trassa.agent.v1.AccessUserEnsureParams
+	(*AccessUserRemoveParams)(nil),         // 99: trassa.agent.v1.AccessUserRemoveParams
+	(*TerminalOpenParams)(nil),             // 100: trassa.agent.v1.TerminalOpenParams
+	(*AccessSessionsTerminateParams)(nil),  // 101: trassa.agent.v1.AccessSessionsTerminateParams
+	(*AccessRescueGrantParams)(nil),        // 102: trassa.agent.v1.AccessRescueGrantParams
+	(*AccessStateReadParams)(nil),          // 103: trassa.agent.v1.AccessStateReadParams
+	(*AccessRescueRevokeParams)(nil),       // 104: trassa.agent.v1.AccessRescueRevokeParams
+	(*DockerEnsureParams)(nil),             // 105: trassa.agent.v1.DockerEnsureParams
+	(*ProxyEnsureParams)(nil),              // 106: trassa.agent.v1.ProxyEnsureParams
+	(*ProxyRouteApplyParams)(nil),          // 107: trassa.agent.v1.ProxyRouteApplyParams
+	(*DeployBuildParams)(nil),              // 108: trassa.agent.v1.DeployBuildParams
+	(*DeployReleaseParams)(nil),            // 109: trassa.agent.v1.DeployReleaseParams
+	(*DeployRollbackParams)(nil),           // 110: trassa.agent.v1.DeployRollbackParams
+	(*DeployControlParams)(nil),            // 111: trassa.agent.v1.DeployControlParams
+	(*DeployRemoveParams)(nil),             // 112: trassa.agent.v1.DeployRemoveParams
+	(*DeployInspectParams)(nil),            // 113: trassa.agent.v1.DeployInspectParams
+	(*DeployImagesPruneParams)(nil),        // 114: trassa.agent.v1.DeployImagesPruneParams
+	(*BackupTargetRevokeReaderParams)(nil), // 115: trassa.agent.v1.BackupTargetRevokeReaderParams
+	(*DiskCleanupParams)(nil),              // 116: trassa.agent.v1.DiskCleanupParams
+	(*CertRenewParams)(nil),                // 117: trassa.agent.v1.CertRenewParams
+	(*CertAutorenewParams)(nil),            // 118: trassa.agent.v1.CertAutorenewParams
+	(*DiskUsageParams)(nil),                // 119: trassa.agent.v1.DiskUsageParams
+	(*ConfigReadParams)(nil),               // 120: trassa.agent.v1.ConfigReadParams
+	(*ExecRunParams)(nil),                  // 121: trassa.agent.v1.ExecRunParams
+	(*VpnProbeEnsureParams)(nil),           // 122: trassa.agent.v1.VpnProbeEnsureParams
+	(*VpnProbeRunParams)(nil),              // 123: trassa.agent.v1.VpnProbeRunParams
+	(*ContainerUpdateParams)(nil),          // 124: trassa.agent.v1.ContainerUpdateParams
+	(*BackupProgress)(nil),                 // 125: trassa.agent.v1.BackupProgress
+	(*DeployProgress)(nil),                 // 126: trassa.agent.v1.DeployProgress
+	(*SecurityScanResult)(nil),             // 127: trassa.agent.v1.SecurityScanResult
+	(*PackagesListUpdatesResult)(nil),      // 128: trassa.agent.v1.PackagesListUpdatesResult
+	(*FirewallPlanResult)(nil),             // 129: trassa.agent.v1.FirewallPlanResult
+	(*WireguardInspectResult)(nil),         // 130: trassa.agent.v1.WireguardInspectResult
+	(*WireguardKeygenResult)(nil),          // 131: trassa.agent.v1.WireguardKeygenResult
+	(*WireguardApplyResult)(nil),           // 132: trassa.agent.v1.WireguardApplyResult
+	(*BackupInitResult)(nil),               // 133: trassa.agent.v1.BackupInitResult
+	(*BackupRunResult)(nil),                // 134: trassa.agent.v1.BackupRunResult
+	(*BackupVerifyResult)(nil),             // 135: trassa.agent.v1.BackupVerifyResult
+	(*BackupRestoreResult)(nil),            // 136: trassa.agent.v1.BackupRestoreResult
+	(*BackupDiscoverResult)(nil),           // 137: trassa.agent.v1.BackupDiscoverResult
+	(*BackupSnapshotsResult)(nil),          // 138: trassa.agent.v1.BackupSnapshotsResult
+	(*BackupBrowseResult)(nil),             // 139: trassa.agent.v1.BackupBrowseResult
+	(*BackupPruneResult)(nil),              // 140: trassa.agent.v1.BackupPruneResult
+	(*BackupTargetEnsureResult)(nil),       // 141: trassa.agent.v1.BackupTargetEnsureResult
+	(*AccessStateResult)(nil),              // 142: trassa.agent.v1.AccessStateResult
+	(*SshCaTrustResult)(nil),               // 143: trassa.agent.v1.SshCaTrustResult
+	(*AccessUserEnsureResult)(nil),         // 144: trassa.agent.v1.AccessUserEnsureResult
+	(*AccessUserRemoveResult)(nil),         // 145: trassa.agent.v1.AccessUserRemoveResult
+	(*AccessSessionsTerminateResult)(nil),  // 146: trassa.agent.v1.AccessSessionsTerminateResult
+	(*AccessRescueGrantResult)(nil),        // 147: trassa.agent.v1.AccessRescueGrantResult
+	(*TerminalSessionResult)(nil),          // 148: trassa.agent.v1.TerminalSessionResult
+	(*DockerEnsureResult)(nil),             // 149: trassa.agent.v1.DockerEnsureResult
+	(*ProxyEnsureResult)(nil),              // 150: trassa.agent.v1.ProxyEnsureResult
+	(*ProxyRouteApplyResult)(nil),          // 151: trassa.agent.v1.ProxyRouteApplyResult
+	(*DeployBuildResult)(nil),              // 152: trassa.agent.v1.DeployBuildResult
+	(*DeployReleaseResult)(nil),            // 153: trassa.agent.v1.DeployReleaseResult
+	(*DeployInspectResult)(nil),            // 154: trassa.agent.v1.DeployInspectResult
+	(*DeployRemoveResult)(nil),             // 155: trassa.agent.v1.DeployRemoveResult
+	(*DeployImagesPruneResult)(nil),        // 156: trassa.agent.v1.DeployImagesPruneResult
+	(*ServiceRestartResult)(nil),           // 157: trassa.agent.v1.ServiceRestartResult
+	(*DiskCleanupResult)(nil),              // 158: trassa.agent.v1.DiskCleanupResult
+	(*CertRenewResult)(nil),                // 159: trassa.agent.v1.CertRenewResult
+	(*CertAutorenewResult)(nil),            // 160: trassa.agent.v1.CertAutorenewResult
+	(*DiskUsageResult)(nil),                // 161: trassa.agent.v1.DiskUsageResult
+	(*ConfigReadResult)(nil),               // 162: trassa.agent.v1.ConfigReadResult
+	(*ExecRunResult)(nil),                  // 163: trassa.agent.v1.ExecRunResult
+	(*VpnProbeEnsureResult)(nil),           // 164: trassa.agent.v1.VpnProbeEnsureResult
+	(*VpnProbeRunResult)(nil),              // 165: trassa.agent.v1.VpnProbeRunResult
+	(*ContainerUpdateResult)(nil),          // 166: trassa.agent.v1.ContainerUpdateResult
 }
 var file_trassa_agent_v1_agent_proto_depIdxs = []int32{
-	15,  // 0: trassa.agent.v1.AgentMessage.hello:type_name -> trassa.agent.v1.Hello
-	17,  // 1: trassa.agent.v1.AgentMessage.heartbeat:type_name -> trassa.agent.v1.Heartbeat
-	36,  // 2: trassa.agent.v1.AgentMessage.operation_ack:type_name -> trassa.agent.v1.OperationAck
-	37,  // 3: trassa.agent.v1.AgentMessage.operation_progress:type_name -> trassa.agent.v1.OperationProgress
-	38,  // 4: trassa.agent.v1.AgentMessage.operation_result:type_name -> trassa.agent.v1.OperationResult
-	48,  // 5: trassa.agent.v1.AgentMessage.metrics:type_name -> trassa.agent.v1.MetricsBatch
-	50,  // 6: trassa.agent.v1.AgentMessage.event:type_name -> trassa.agent.v1.Event
-	51,  // 7: trassa.agent.v1.AgentMessage.log_chunk:type_name -> trassa.agent.v1.LogChunk
-	65,  // 8: trassa.agent.v1.AgentMessage.terminal:type_name -> trassa.agent.v1.TerminalServerFrame
-	14,  // 9: trassa.agent.v1.GatewayMessage.challenge:type_name -> trassa.agent.v1.Challenge
-	16,  // 10: trassa.agent.v1.GatewayMessage.welcome:type_name -> trassa.agent.v1.Welcome
-	19,  // 11: trassa.agent.v1.GatewayMessage.operation:type_name -> trassa.agent.v1.SignedOperation
-	34,  // 12: trassa.agent.v1.GatewayMessage.confirm:type_name -> trassa.agent.v1.SignedConfirm
-	39,  // 13: trassa.agent.v1.GatewayMessage.inbound_ack:type_name -> trassa.agent.v1.InboundAck
-	57,  // 14: trassa.agent.v1.GatewayMessage.subscribe:type_name -> trassa.agent.v1.Subscribe
-	58,  // 15: trassa.agent.v1.GatewayMessage.unsubscribe:type_name -> trassa.agent.v1.Unsubscribe
-	18,  // 16: trassa.agent.v1.GatewayMessage.close:type_name -> trassa.agent.v1.Close
-	66,  // 17: trassa.agent.v1.GatewayMessage.terminal:type_name -> trassa.agent.v1.TerminalClientFrame
-	67,  // 18: trassa.agent.v1.GatewayMessage.terminal_renew:type_name -> trassa.agent.v1.SignedTerminalRenew
-	68,  // 19: trassa.agent.v1.GatewayMessage.cancel:type_name -> trassa.agent.v1.SignedCancel
+	16,  // 0: trassa.agent.v1.AgentMessage.hello:type_name -> trassa.agent.v1.Hello
+	18,  // 1: trassa.agent.v1.AgentMessage.heartbeat:type_name -> trassa.agent.v1.Heartbeat
+	37,  // 2: trassa.agent.v1.AgentMessage.operation_ack:type_name -> trassa.agent.v1.OperationAck
+	38,  // 3: trassa.agent.v1.AgentMessage.operation_progress:type_name -> trassa.agent.v1.OperationProgress
+	40,  // 4: trassa.agent.v1.AgentMessage.operation_result:type_name -> trassa.agent.v1.OperationResult
+	50,  // 5: trassa.agent.v1.AgentMessage.metrics:type_name -> trassa.agent.v1.MetricsBatch
+	52,  // 6: trassa.agent.v1.AgentMessage.event:type_name -> trassa.agent.v1.Event
+	53,  // 7: trassa.agent.v1.AgentMessage.log_chunk:type_name -> trassa.agent.v1.LogChunk
+	67,  // 8: trassa.agent.v1.AgentMessage.terminal:type_name -> trassa.agent.v1.TerminalServerFrame
+	15,  // 9: trassa.agent.v1.GatewayMessage.challenge:type_name -> trassa.agent.v1.Challenge
+	17,  // 10: trassa.agent.v1.GatewayMessage.welcome:type_name -> trassa.agent.v1.Welcome
+	20,  // 11: trassa.agent.v1.GatewayMessage.operation:type_name -> trassa.agent.v1.SignedOperation
+	35,  // 12: trassa.agent.v1.GatewayMessage.confirm:type_name -> trassa.agent.v1.SignedConfirm
+	41,  // 13: trassa.agent.v1.GatewayMessage.inbound_ack:type_name -> trassa.agent.v1.InboundAck
+	59,  // 14: trassa.agent.v1.GatewayMessage.subscribe:type_name -> trassa.agent.v1.Subscribe
+	60,  // 15: trassa.agent.v1.GatewayMessage.unsubscribe:type_name -> trassa.agent.v1.Unsubscribe
+	19,  // 16: trassa.agent.v1.GatewayMessage.close:type_name -> trassa.agent.v1.Close
+	68,  // 17: trassa.agent.v1.GatewayMessage.terminal:type_name -> trassa.agent.v1.TerminalClientFrame
+	69,  // 18: trassa.agent.v1.GatewayMessage.terminal_renew:type_name -> trassa.agent.v1.SignedTerminalRenew
+	70,  // 19: trassa.agent.v1.GatewayMessage.cancel:type_name -> trassa.agent.v1.SignedCancel
 	0,   // 20: trassa.agent.v1.Challenge.protocol_versions:type_name -> trassa.agent.v1.ProtocolVersion
 	0,   // 21: trassa.agent.v1.Hello.protocol_version:type_name -> trassa.agent.v1.ProtocolVersion
 	0,   // 22: trassa.agent.v1.Welcome.protocol_version:type_name -> trassa.agent.v1.ProtocolVersion
 	1,   // 23: trassa.agent.v1.Close.reason:type_name -> trassa.agent.v1.CloseReason
-	21,  // 24: trassa.agent.v1.OperationBody.params:type_name -> trassa.agent.v1.OperationParams
+	22,  // 24: trassa.agent.v1.OperationBody.params:type_name -> trassa.agent.v1.OperationParams
 	2,   // 25: trassa.agent.v1.OperationBody.rollback:type_name -> trassa.agent.v1.RollbackKind
-	22,  // 26: trassa.agent.v1.OperationParams.system_info:type_name -> trassa.agent.v1.SystemInfoParams
-	23,  // 27: trassa.agent.v1.OperationParams.system_inventory:type_name -> trassa.agent.v1.SystemInventoryParams
-	24,  // 28: trassa.agent.v1.OperationParams.agent_update:type_name -> trassa.agent.v1.AgentUpdateParams
-	29,  // 29: trassa.agent.v1.OperationParams.agent_uninstall:type_name -> trassa.agent.v1.AgentUninstallParams
-	30,  // 30: trassa.agent.v1.OperationParams.rollback_restore:type_name -> trassa.agent.v1.RollbackRestoreParams
-	31,  // 31: trassa.agent.v1.OperationParams.logs_subscribe:type_name -> trassa.agent.v1.LogsSubscribeParams
-	32,  // 32: trassa.agent.v1.OperationParams.logs_read:type_name -> trassa.agent.v1.LogsReadParams
-	69,  // 33: trassa.agent.v1.OperationParams.security_scan:type_name -> trassa.agent.v1.SecurityScanParams
-	70,  // 34: trassa.agent.v1.OperationParams.packages_list_updates:type_name -> trassa.agent.v1.PackagesListUpdatesParams
-	71,  // 35: trassa.agent.v1.OperationParams.security_fix:type_name -> trassa.agent.v1.SecurityFixParams
-	72,  // 36: trassa.agent.v1.OperationParams.ssh_harden:type_name -> trassa.agent.v1.SshHardenParams
-	73,  // 37: trassa.agent.v1.OperationParams.firewall_plan:type_name -> trassa.agent.v1.FirewallPlanParams
-	74,  // 38: trassa.agent.v1.OperationParams.firewall_apply:type_name -> trassa.agent.v1.FirewallApplyParams
-	75,  // 39: trassa.agent.v1.OperationParams.packages_upgrade:type_name -> trassa.agent.v1.PackagesUpgradeParams
-	76,  // 40: trassa.agent.v1.OperationParams.system_reboot:type_name -> trassa.agent.v1.SystemRebootParams
-	77,  // 41: trassa.agent.v1.OperationParams.service_restart:type_name -> trassa.agent.v1.ServiceRestartParams
-	78,  // 42: trassa.agent.v1.OperationParams.security_baseline_accept:type_name -> trassa.agent.v1.SecurityBaselineAcceptParams
-	59,  // 43: trassa.agent.v1.OperationParams.net_check:type_name -> trassa.agent.v1.NetCheckParams
-	79,  // 44: trassa.agent.v1.OperationParams.wireguard_inspect:type_name -> trassa.agent.v1.WireguardInspectParams
-	80,  // 45: trassa.agent.v1.OperationParams.wireguard_keygen:type_name -> trassa.agent.v1.WireguardKeygenParams
-	81,  // 46: trassa.agent.v1.OperationParams.wireguard_apply:type_name -> trassa.agent.v1.WireguardApplyParams
-	82,  // 47: trassa.agent.v1.OperationParams.wireguard_remove:type_name -> trassa.agent.v1.WireguardRemoveParams
-	83,  // 48: trassa.agent.v1.OperationParams.backup_init:type_name -> trassa.agent.v1.BackupInitParams
-	84,  // 49: trassa.agent.v1.OperationParams.backup_run:type_name -> trassa.agent.v1.BackupRunParams
-	85,  // 50: trassa.agent.v1.OperationParams.backup_verify:type_name -> trassa.agent.v1.BackupVerifyParams
-	86,  // 51: trassa.agent.v1.OperationParams.backup_restore:type_name -> trassa.agent.v1.BackupRestoreParams
-	87,  // 52: trassa.agent.v1.OperationParams.backup_discover:type_name -> trassa.agent.v1.BackupDiscoverParams
-	88,  // 53: trassa.agent.v1.OperationParams.backup_snapshots:type_name -> trassa.agent.v1.BackupSnapshotsParams
-	89,  // 54: trassa.agent.v1.OperationParams.backup_browse:type_name -> trassa.agent.v1.BackupBrowseParams
-	90,  // 55: trassa.agent.v1.OperationParams.backup_prune:type_name -> trassa.agent.v1.BackupPruneParams
-	91,  // 56: trassa.agent.v1.OperationParams.backup_target_ensure:type_name -> trassa.agent.v1.BackupTargetEnsureParams
-	92,  // 57: trassa.agent.v1.OperationParams.backup_target_remove:type_name -> trassa.agent.v1.BackupTargetRemoveParams
-	93,  // 58: trassa.agent.v1.OperationParams.backup_unconfigure:type_name -> trassa.agent.v1.BackupUnconfigureParams
-	94,  // 59: trassa.agent.v1.OperationParams.sshca_trust:type_name -> trassa.agent.v1.SshCaTrustParams
-	95,  // 60: trassa.agent.v1.OperationParams.sshca_untrust:type_name -> trassa.agent.v1.SshCaUntrustParams
-	96,  // 61: trassa.agent.v1.OperationParams.access_user_ensure:type_name -> trassa.agent.v1.AccessUserEnsureParams
-	97,  // 62: trassa.agent.v1.OperationParams.access_user_remove:type_name -> trassa.agent.v1.AccessUserRemoveParams
-	98,  // 63: trassa.agent.v1.OperationParams.terminal_open:type_name -> trassa.agent.v1.TerminalOpenParams
-	99,  // 64: trassa.agent.v1.OperationParams.access_sessions_terminate:type_name -> trassa.agent.v1.AccessSessionsTerminateParams
-	100, // 65: trassa.agent.v1.OperationParams.access_rescue_grant:type_name -> trassa.agent.v1.AccessRescueGrantParams
-	101, // 66: trassa.agent.v1.OperationParams.access_state_read:type_name -> trassa.agent.v1.AccessStateReadParams
-	102, // 67: trassa.agent.v1.OperationParams.access_rescue_revoke:type_name -> trassa.agent.v1.AccessRescueRevokeParams
-	103, // 68: trassa.agent.v1.OperationParams.docker_ensure:type_name -> trassa.agent.v1.DockerEnsureParams
-	104, // 69: trassa.agent.v1.OperationParams.proxy_ensure:type_name -> trassa.agent.v1.ProxyEnsureParams
-	105, // 70: trassa.agent.v1.OperationParams.proxy_route_apply:type_name -> trassa.agent.v1.ProxyRouteApplyParams
-	106, // 71: trassa.agent.v1.OperationParams.deploy_build:type_name -> trassa.agent.v1.DeployBuildParams
-	107, // 72: trassa.agent.v1.OperationParams.deploy_release:type_name -> trassa.agent.v1.DeployReleaseParams
-	108, // 73: trassa.agent.v1.OperationParams.deploy_rollback:type_name -> trassa.agent.v1.DeployRollbackParams
-	109, // 74: trassa.agent.v1.OperationParams.deploy_control:type_name -> trassa.agent.v1.DeployControlParams
-	110, // 75: trassa.agent.v1.OperationParams.deploy_remove:type_name -> trassa.agent.v1.DeployRemoveParams
-	111, // 76: trassa.agent.v1.OperationParams.deploy_inspect:type_name -> trassa.agent.v1.DeployInspectParams
-	112, // 77: trassa.agent.v1.OperationParams.deploy_images_prune:type_name -> trassa.agent.v1.DeployImagesPruneParams
-	113, // 78: trassa.agent.v1.OperationParams.backup_target_revoke_reader:type_name -> trassa.agent.v1.BackupTargetRevokeReaderParams
-	77,  // 79: trassa.agent.v1.OperationParams.service_start:type_name -> trassa.agent.v1.ServiceRestartParams
-	114, // 80: trassa.agent.v1.OperationParams.disk_cleanup:type_name -> trassa.agent.v1.DiskCleanupParams
-	115, // 81: trassa.agent.v1.OperationParams.cert_renew:type_name -> trassa.agent.v1.CertRenewParams
-	116, // 82: trassa.agent.v1.OperationParams.cert_autorenew:type_name -> trassa.agent.v1.CertAutorenewParams
-	117, // 83: trassa.agent.v1.OperationParams.disk_usage:type_name -> trassa.agent.v1.DiskUsageParams
-	118, // 84: trassa.agent.v1.OperationParams.config_read:type_name -> trassa.agent.v1.ConfigReadParams
-	119, // 85: trassa.agent.v1.OperationParams.exec_run:type_name -> trassa.agent.v1.ExecRunParams
-	120, // 86: trassa.agent.v1.OperationParams.vpn_probe_ensure:type_name -> trassa.agent.v1.VpnProbeEnsureParams
-	121, // 87: trassa.agent.v1.OperationParams.vpn_probe_run:type_name -> trassa.agent.v1.VpnProbeRunParams
-	26,  // 88: trassa.agent.v1.OperationParams.agent_rebind:type_name -> trassa.agent.v1.AgentRebindParams
-	122, // 89: trassa.agent.v1.OperationParams.container_update:type_name -> trassa.agent.v1.ContainerUpdateParams
-	33,  // 90: trassa.agent.v1.OperationParams.test_config_write:type_name -> trassa.agent.v1.TestConfigWriteParams
+	23,  // 26: trassa.agent.v1.OperationParams.system_info:type_name -> trassa.agent.v1.SystemInfoParams
+	24,  // 27: trassa.agent.v1.OperationParams.system_inventory:type_name -> trassa.agent.v1.SystemInventoryParams
+	25,  // 28: trassa.agent.v1.OperationParams.agent_update:type_name -> trassa.agent.v1.AgentUpdateParams
+	30,  // 29: trassa.agent.v1.OperationParams.agent_uninstall:type_name -> trassa.agent.v1.AgentUninstallParams
+	31,  // 30: trassa.agent.v1.OperationParams.rollback_restore:type_name -> trassa.agent.v1.RollbackRestoreParams
+	32,  // 31: trassa.agent.v1.OperationParams.logs_subscribe:type_name -> trassa.agent.v1.LogsSubscribeParams
+	33,  // 32: trassa.agent.v1.OperationParams.logs_read:type_name -> trassa.agent.v1.LogsReadParams
+	71,  // 33: trassa.agent.v1.OperationParams.security_scan:type_name -> trassa.agent.v1.SecurityScanParams
+	72,  // 34: trassa.agent.v1.OperationParams.packages_list_updates:type_name -> trassa.agent.v1.PackagesListUpdatesParams
+	73,  // 35: trassa.agent.v1.OperationParams.security_fix:type_name -> trassa.agent.v1.SecurityFixParams
+	74,  // 36: trassa.agent.v1.OperationParams.ssh_harden:type_name -> trassa.agent.v1.SshHardenParams
+	75,  // 37: trassa.agent.v1.OperationParams.firewall_plan:type_name -> trassa.agent.v1.FirewallPlanParams
+	76,  // 38: trassa.agent.v1.OperationParams.firewall_apply:type_name -> trassa.agent.v1.FirewallApplyParams
+	77,  // 39: trassa.agent.v1.OperationParams.packages_upgrade:type_name -> trassa.agent.v1.PackagesUpgradeParams
+	78,  // 40: trassa.agent.v1.OperationParams.system_reboot:type_name -> trassa.agent.v1.SystemRebootParams
+	79,  // 41: trassa.agent.v1.OperationParams.service_restart:type_name -> trassa.agent.v1.ServiceRestartParams
+	80,  // 42: trassa.agent.v1.OperationParams.security_baseline_accept:type_name -> trassa.agent.v1.SecurityBaselineAcceptParams
+	61,  // 43: trassa.agent.v1.OperationParams.net_check:type_name -> trassa.agent.v1.NetCheckParams
+	81,  // 44: trassa.agent.v1.OperationParams.wireguard_inspect:type_name -> trassa.agent.v1.WireguardInspectParams
+	82,  // 45: trassa.agent.v1.OperationParams.wireguard_keygen:type_name -> trassa.agent.v1.WireguardKeygenParams
+	83,  // 46: trassa.agent.v1.OperationParams.wireguard_apply:type_name -> trassa.agent.v1.WireguardApplyParams
+	84,  // 47: trassa.agent.v1.OperationParams.wireguard_remove:type_name -> trassa.agent.v1.WireguardRemoveParams
+	85,  // 48: trassa.agent.v1.OperationParams.backup_init:type_name -> trassa.agent.v1.BackupInitParams
+	86,  // 49: trassa.agent.v1.OperationParams.backup_run:type_name -> trassa.agent.v1.BackupRunParams
+	87,  // 50: trassa.agent.v1.OperationParams.backup_verify:type_name -> trassa.agent.v1.BackupVerifyParams
+	88,  // 51: trassa.agent.v1.OperationParams.backup_restore:type_name -> trassa.agent.v1.BackupRestoreParams
+	89,  // 52: trassa.agent.v1.OperationParams.backup_discover:type_name -> trassa.agent.v1.BackupDiscoverParams
+	90,  // 53: trassa.agent.v1.OperationParams.backup_snapshots:type_name -> trassa.agent.v1.BackupSnapshotsParams
+	91,  // 54: trassa.agent.v1.OperationParams.backup_browse:type_name -> trassa.agent.v1.BackupBrowseParams
+	92,  // 55: trassa.agent.v1.OperationParams.backup_prune:type_name -> trassa.agent.v1.BackupPruneParams
+	93,  // 56: trassa.agent.v1.OperationParams.backup_target_ensure:type_name -> trassa.agent.v1.BackupTargetEnsureParams
+	94,  // 57: trassa.agent.v1.OperationParams.backup_target_remove:type_name -> trassa.agent.v1.BackupTargetRemoveParams
+	95,  // 58: trassa.agent.v1.OperationParams.backup_unconfigure:type_name -> trassa.agent.v1.BackupUnconfigureParams
+	96,  // 59: trassa.agent.v1.OperationParams.sshca_trust:type_name -> trassa.agent.v1.SshCaTrustParams
+	97,  // 60: trassa.agent.v1.OperationParams.sshca_untrust:type_name -> trassa.agent.v1.SshCaUntrustParams
+	98,  // 61: trassa.agent.v1.OperationParams.access_user_ensure:type_name -> trassa.agent.v1.AccessUserEnsureParams
+	99,  // 62: trassa.agent.v1.OperationParams.access_user_remove:type_name -> trassa.agent.v1.AccessUserRemoveParams
+	100, // 63: trassa.agent.v1.OperationParams.terminal_open:type_name -> trassa.agent.v1.TerminalOpenParams
+	101, // 64: trassa.agent.v1.OperationParams.access_sessions_terminate:type_name -> trassa.agent.v1.AccessSessionsTerminateParams
+	102, // 65: trassa.agent.v1.OperationParams.access_rescue_grant:type_name -> trassa.agent.v1.AccessRescueGrantParams
+	103, // 66: trassa.agent.v1.OperationParams.access_state_read:type_name -> trassa.agent.v1.AccessStateReadParams
+	104, // 67: trassa.agent.v1.OperationParams.access_rescue_revoke:type_name -> trassa.agent.v1.AccessRescueRevokeParams
+	105, // 68: trassa.agent.v1.OperationParams.docker_ensure:type_name -> trassa.agent.v1.DockerEnsureParams
+	106, // 69: trassa.agent.v1.OperationParams.proxy_ensure:type_name -> trassa.agent.v1.ProxyEnsureParams
+	107, // 70: trassa.agent.v1.OperationParams.proxy_route_apply:type_name -> trassa.agent.v1.ProxyRouteApplyParams
+	108, // 71: trassa.agent.v1.OperationParams.deploy_build:type_name -> trassa.agent.v1.DeployBuildParams
+	109, // 72: trassa.agent.v1.OperationParams.deploy_release:type_name -> trassa.agent.v1.DeployReleaseParams
+	110, // 73: trassa.agent.v1.OperationParams.deploy_rollback:type_name -> trassa.agent.v1.DeployRollbackParams
+	111, // 74: trassa.agent.v1.OperationParams.deploy_control:type_name -> trassa.agent.v1.DeployControlParams
+	112, // 75: trassa.agent.v1.OperationParams.deploy_remove:type_name -> trassa.agent.v1.DeployRemoveParams
+	113, // 76: trassa.agent.v1.OperationParams.deploy_inspect:type_name -> trassa.agent.v1.DeployInspectParams
+	114, // 77: trassa.agent.v1.OperationParams.deploy_images_prune:type_name -> trassa.agent.v1.DeployImagesPruneParams
+	115, // 78: trassa.agent.v1.OperationParams.backup_target_revoke_reader:type_name -> trassa.agent.v1.BackupTargetRevokeReaderParams
+	79,  // 79: trassa.agent.v1.OperationParams.service_start:type_name -> trassa.agent.v1.ServiceRestartParams
+	116, // 80: trassa.agent.v1.OperationParams.disk_cleanup:type_name -> trassa.agent.v1.DiskCleanupParams
+	117, // 81: trassa.agent.v1.OperationParams.cert_renew:type_name -> trassa.agent.v1.CertRenewParams
+	118, // 82: trassa.agent.v1.OperationParams.cert_autorenew:type_name -> trassa.agent.v1.CertAutorenewParams
+	119, // 83: trassa.agent.v1.OperationParams.disk_usage:type_name -> trassa.agent.v1.DiskUsageParams
+	120, // 84: trassa.agent.v1.OperationParams.config_read:type_name -> trassa.agent.v1.ConfigReadParams
+	121, // 85: trassa.agent.v1.OperationParams.exec_run:type_name -> trassa.agent.v1.ExecRunParams
+	122, // 86: trassa.agent.v1.OperationParams.vpn_probe_ensure:type_name -> trassa.agent.v1.VpnProbeEnsureParams
+	123, // 87: trassa.agent.v1.OperationParams.vpn_probe_run:type_name -> trassa.agent.v1.VpnProbeRunParams
+	27,  // 88: trassa.agent.v1.OperationParams.agent_rebind:type_name -> trassa.agent.v1.AgentRebindParams
+	124, // 89: trassa.agent.v1.OperationParams.container_update:type_name -> trassa.agent.v1.ContainerUpdateParams
+	34,  // 90: trassa.agent.v1.OperationParams.test_config_write:type_name -> trassa.agent.v1.TestConfigWriteParams
 	3,   // 91: trassa.agent.v1.SystemInventoryParams.include:type_name -> trassa.agent.v1.InventoryKind
-	25,  // 92: trassa.agent.v1.AgentUpdateParams.artifacts:type_name -> trassa.agent.v1.ReleaseArtifact
-	27,  // 93: trassa.agent.v1.AgentRebindParams.panel_keys:type_name -> trassa.agent.v1.RebindPanelKey
+	26,  // 92: trassa.agent.v1.AgentUpdateParams.artifacts:type_name -> trassa.agent.v1.ReleaseArtifact
+	28,  // 93: trassa.agent.v1.AgentRebindParams.panel_keys:type_name -> trassa.agent.v1.RebindPanelKey
 	4,   // 94: trassa.agent.v1.AgentRebindResult.failure:type_name -> trassa.agent.v1.RebindFailure
-	52,  // 95: trassa.agent.v1.LogsSubscribeParams.sources:type_name -> trassa.agent.v1.LogSource
-	10,  // 96: trassa.agent.v1.LogsSubscribeParams.min_level:type_name -> trassa.agent.v1.LogLevel
-	52,  // 97: trassa.agent.v1.LogsReadParams.source:type_name -> trassa.agent.v1.LogSource
+	54,  // 95: trassa.agent.v1.LogsSubscribeParams.sources:type_name -> trassa.agent.v1.LogSource
+	11,  // 96: trassa.agent.v1.LogsSubscribeParams.min_level:type_name -> trassa.agent.v1.LogLevel
+	54,  // 97: trassa.agent.v1.LogsReadParams.source:type_name -> trassa.agent.v1.LogSource
 	5,   // 98: trassa.agent.v1.OperationProgress.phase:type_name -> trassa.agent.v1.OperationPhase
 	6,   // 99: trassa.agent.v1.OperationProgress.stream:type_name -> trassa.agent.v1.LogStream
-	123, // 100: trassa.agent.v1.OperationProgress.backup:type_name -> trassa.agent.v1.BackupProgress
-	124, // 101: trassa.agent.v1.OperationProgress.deploy:type_name -> trassa.agent.v1.DeployProgress
-	7,   // 102: trassa.agent.v1.OperationResult.outcome:type_name -> trassa.agent.v1.OperationOutcome
-	40,  // 103: trassa.agent.v1.OperationResult.preview:type_name -> trassa.agent.v1.Preview
-	42,  // 104: trassa.agent.v1.OperationResult.rollback_point:type_name -> trassa.agent.v1.RollbackPoint
-	43,  // 105: trassa.agent.v1.OperationResult.system_info:type_name -> trassa.agent.v1.SystemInfoResult
-	44,  // 106: trassa.agent.v1.OperationResult.system_inventory:type_name -> trassa.agent.v1.SystemInventoryResult
-	55,  // 107: trassa.agent.v1.OperationResult.logs_subscribe:type_name -> trassa.agent.v1.LogsSubscribeResult
-	56,  // 108: trassa.agent.v1.OperationResult.logs_read:type_name -> trassa.agent.v1.LogsReadResult
-	125, // 109: trassa.agent.v1.OperationResult.security_scan:type_name -> trassa.agent.v1.SecurityScanResult
-	126, // 110: trassa.agent.v1.OperationResult.packages_list_updates:type_name -> trassa.agent.v1.PackagesListUpdatesResult
-	127, // 111: trassa.agent.v1.OperationResult.firewall_plan:type_name -> trassa.agent.v1.FirewallPlanResult
-	60,  // 112: trassa.agent.v1.OperationResult.net_check:type_name -> trassa.agent.v1.NetCheckResult
-	128, // 113: trassa.agent.v1.OperationResult.wireguard_inspect:type_name -> trassa.agent.v1.WireguardInspectResult
-	129, // 114: trassa.agent.v1.OperationResult.wireguard_keygen:type_name -> trassa.agent.v1.WireguardKeygenResult
-	130, // 115: trassa.agent.v1.OperationResult.wireguard_apply:type_name -> trassa.agent.v1.WireguardApplyResult
-	131, // 116: trassa.agent.v1.OperationResult.backup_init:type_name -> trassa.agent.v1.BackupInitResult
-	132, // 117: trassa.agent.v1.OperationResult.backup_run:type_name -> trassa.agent.v1.BackupRunResult
-	133, // 118: trassa.agent.v1.OperationResult.backup_verify:type_name -> trassa.agent.v1.BackupVerifyResult
-	134, // 119: trassa.agent.v1.OperationResult.backup_restore:type_name -> trassa.agent.v1.BackupRestoreResult
-	135, // 120: trassa.agent.v1.OperationResult.backup_discover:type_name -> trassa.agent.v1.BackupDiscoverResult
-	136, // 121: trassa.agent.v1.OperationResult.backup_snapshots:type_name -> trassa.agent.v1.BackupSnapshotsResult
-	137, // 122: trassa.agent.v1.OperationResult.backup_browse:type_name -> trassa.agent.v1.BackupBrowseResult
-	138, // 123: trassa.agent.v1.OperationResult.backup_prune:type_name -> trassa.agent.v1.BackupPruneResult
-	139, // 124: trassa.agent.v1.OperationResult.backup_target_ensure:type_name -> trassa.agent.v1.BackupTargetEnsureResult
-	140, // 125: trassa.agent.v1.OperationResult.access_state:type_name -> trassa.agent.v1.AccessStateResult
-	141, // 126: trassa.agent.v1.OperationResult.sshca_trust:type_name -> trassa.agent.v1.SshCaTrustResult
-	141, // 127: trassa.agent.v1.OperationResult.sshca_untrust:type_name -> trassa.agent.v1.SshCaTrustResult
-	142, // 128: trassa.agent.v1.OperationResult.access_user_ensure:type_name -> trassa.agent.v1.AccessUserEnsureResult
-	143, // 129: trassa.agent.v1.OperationResult.access_user_remove:type_name -> trassa.agent.v1.AccessUserRemoveResult
-	144, // 130: trassa.agent.v1.OperationResult.access_sessions_terminate:type_name -> trassa.agent.v1.AccessSessionsTerminateResult
-	145, // 131: trassa.agent.v1.OperationResult.access_rescue_grant:type_name -> trassa.agent.v1.AccessRescueGrantResult
-	146, // 132: trassa.agent.v1.OperationResult.terminal_open:type_name -> trassa.agent.v1.TerminalSessionResult
-	147, // 133: trassa.agent.v1.OperationResult.docker_ensure:type_name -> trassa.agent.v1.DockerEnsureResult
-	148, // 134: trassa.agent.v1.OperationResult.proxy_ensure:type_name -> trassa.agent.v1.ProxyEnsureResult
-	149, // 135: trassa.agent.v1.OperationResult.proxy_route_apply:type_name -> trassa.agent.v1.ProxyRouteApplyResult
-	150, // 136: trassa.agent.v1.OperationResult.deploy_build:type_name -> trassa.agent.v1.DeployBuildResult
-	151, // 137: trassa.agent.v1.OperationResult.deploy_release:type_name -> trassa.agent.v1.DeployReleaseResult
-	152, // 138: trassa.agent.v1.OperationResult.deploy_inspect:type_name -> trassa.agent.v1.DeployInspectResult
-	153, // 139: trassa.agent.v1.OperationResult.deploy_remove:type_name -> trassa.agent.v1.DeployRemoveResult
-	154, // 140: trassa.agent.v1.OperationResult.deploy_images_prune:type_name -> trassa.agent.v1.DeployImagesPruneResult
-	155, // 141: trassa.agent.v1.OperationResult.service_restart:type_name -> trassa.agent.v1.ServiceRestartResult
-	156, // 142: trassa.agent.v1.OperationResult.disk_cleanup:type_name -> trassa.agent.v1.DiskCleanupResult
-	157, // 143: trassa.agent.v1.OperationResult.cert_renew:type_name -> trassa.agent.v1.CertRenewResult
-	158, // 144: trassa.agent.v1.OperationResult.cert_autorenew:type_name -> trassa.agent.v1.CertAutorenewResult
-	159, // 145: trassa.agent.v1.OperationResult.disk_usage:type_name -> trassa.agent.v1.DiskUsageResult
-	160, // 146: trassa.agent.v1.OperationResult.config_read:type_name -> trassa.agent.v1.ConfigReadResult
-	161, // 147: trassa.agent.v1.OperationResult.exec_run:type_name -> trassa.agent.v1.ExecRunResult
-	162, // 148: trassa.agent.v1.OperationResult.vpn_probe_ensure:type_name -> trassa.agent.v1.VpnProbeEnsureResult
-	163, // 149: trassa.agent.v1.OperationResult.vpn_probe_run:type_name -> trassa.agent.v1.VpnProbeRunResult
-	28,  // 150: trassa.agent.v1.OperationResult.agent_rebind:type_name -> trassa.agent.v1.AgentRebindResult
-	164, // 151: trassa.agent.v1.OperationResult.container_update:type_name -> trassa.agent.v1.ContainerUpdateResult
-	41,  // 152: trassa.agent.v1.Preview.files:type_name -> trassa.agent.v1.FileChange
-	8,   // 153: trassa.agent.v1.FileChange.kind:type_name -> trassa.agent.v1.FileChangeKind
-	2,   // 154: trassa.agent.v1.RollbackPoint.kind:type_name -> trassa.agent.v1.RollbackKind
-	45,  // 155: trassa.agent.v1.SystemInventoryResult.services:type_name -> trassa.agent.v1.ServiceEntry
-	46,  // 156: trassa.agent.v1.SystemInventoryResult.containers:type_name -> trassa.agent.v1.ContainerEntry
-	47,  // 157: trassa.agent.v1.SystemInventoryResult.ports:type_name -> trassa.agent.v1.PortEntry
-	49,  // 158: trassa.agent.v1.MetricsBatch.metrics:type_name -> trassa.agent.v1.Metric
-	61,  // 159: trassa.agent.v1.Metric.labels:type_name -> trassa.agent.v1.Metric.LabelsEntry
-	9,   // 160: trassa.agent.v1.Event.severity:type_name -> trassa.agent.v1.EventSeverity
-	62,  // 161: trassa.agent.v1.Event.attributes:type_name -> trassa.agent.v1.Event.AttributesEntry
-	53,  // 162: trassa.agent.v1.LogChunk.records:type_name -> trassa.agent.v1.LogRecord
-	11,  // 163: trassa.agent.v1.LogSource.kind:type_name -> trassa.agent.v1.LogSourceKind
-	10,  // 164: trassa.agent.v1.LogRecord.level:type_name -> trassa.agent.v1.LogLevel
-	52,  // 165: trassa.agent.v1.LogRecord.source:type_name -> trassa.agent.v1.LogSource
-	63,  // 166: trassa.agent.v1.LogRecord.fields:type_name -> trassa.agent.v1.LogRecord.FieldsEntry
-	52,  // 167: trassa.agent.v1.LogSourceStatus.source:type_name -> trassa.agent.v1.LogSource
-	54,  // 168: trassa.agent.v1.LogsSubscribeResult.sources:type_name -> trassa.agent.v1.LogSourceStatus
-	53,  // 169: trassa.agent.v1.LogsReadResult.records:type_name -> trassa.agent.v1.LogRecord
-	64,  // 170: trassa.agent.v1.Subscribe.options:type_name -> trassa.agent.v1.Subscribe.OptionsEntry
-	171, // [171:171] is the sub-list for method output_type
-	171, // [171:171] is the sub-list for method input_type
-	171, // [171:171] is the sub-list for extension type_name
-	171, // [171:171] is the sub-list for extension extendee
-	0,   // [0:171] is the sub-list for field type_name
+	125, // 100: trassa.agent.v1.OperationProgress.backup:type_name -> trassa.agent.v1.BackupProgress
+	126, // 101: trassa.agent.v1.OperationProgress.deploy:type_name -> trassa.agent.v1.DeployProgress
+	39,  // 102: trassa.agent.v1.OperationProgress.step:type_name -> trassa.agent.v1.OperationStep
+	7,   // 103: trassa.agent.v1.OperationStep.state:type_name -> trassa.agent.v1.StepState
+	8,   // 104: trassa.agent.v1.OperationResult.outcome:type_name -> trassa.agent.v1.OperationOutcome
+	42,  // 105: trassa.agent.v1.OperationResult.preview:type_name -> trassa.agent.v1.Preview
+	44,  // 106: trassa.agent.v1.OperationResult.rollback_point:type_name -> trassa.agent.v1.RollbackPoint
+	45,  // 107: trassa.agent.v1.OperationResult.system_info:type_name -> trassa.agent.v1.SystemInfoResult
+	46,  // 108: trassa.agent.v1.OperationResult.system_inventory:type_name -> trassa.agent.v1.SystemInventoryResult
+	57,  // 109: trassa.agent.v1.OperationResult.logs_subscribe:type_name -> trassa.agent.v1.LogsSubscribeResult
+	58,  // 110: trassa.agent.v1.OperationResult.logs_read:type_name -> trassa.agent.v1.LogsReadResult
+	127, // 111: trassa.agent.v1.OperationResult.security_scan:type_name -> trassa.agent.v1.SecurityScanResult
+	128, // 112: trassa.agent.v1.OperationResult.packages_list_updates:type_name -> trassa.agent.v1.PackagesListUpdatesResult
+	129, // 113: trassa.agent.v1.OperationResult.firewall_plan:type_name -> trassa.agent.v1.FirewallPlanResult
+	62,  // 114: trassa.agent.v1.OperationResult.net_check:type_name -> trassa.agent.v1.NetCheckResult
+	130, // 115: trassa.agent.v1.OperationResult.wireguard_inspect:type_name -> trassa.agent.v1.WireguardInspectResult
+	131, // 116: trassa.agent.v1.OperationResult.wireguard_keygen:type_name -> trassa.agent.v1.WireguardKeygenResult
+	132, // 117: trassa.agent.v1.OperationResult.wireguard_apply:type_name -> trassa.agent.v1.WireguardApplyResult
+	133, // 118: trassa.agent.v1.OperationResult.backup_init:type_name -> trassa.agent.v1.BackupInitResult
+	134, // 119: trassa.agent.v1.OperationResult.backup_run:type_name -> trassa.agent.v1.BackupRunResult
+	135, // 120: trassa.agent.v1.OperationResult.backup_verify:type_name -> trassa.agent.v1.BackupVerifyResult
+	136, // 121: trassa.agent.v1.OperationResult.backup_restore:type_name -> trassa.agent.v1.BackupRestoreResult
+	137, // 122: trassa.agent.v1.OperationResult.backup_discover:type_name -> trassa.agent.v1.BackupDiscoverResult
+	138, // 123: trassa.agent.v1.OperationResult.backup_snapshots:type_name -> trassa.agent.v1.BackupSnapshotsResult
+	139, // 124: trassa.agent.v1.OperationResult.backup_browse:type_name -> trassa.agent.v1.BackupBrowseResult
+	140, // 125: trassa.agent.v1.OperationResult.backup_prune:type_name -> trassa.agent.v1.BackupPruneResult
+	141, // 126: trassa.agent.v1.OperationResult.backup_target_ensure:type_name -> trassa.agent.v1.BackupTargetEnsureResult
+	142, // 127: trassa.agent.v1.OperationResult.access_state:type_name -> trassa.agent.v1.AccessStateResult
+	143, // 128: trassa.agent.v1.OperationResult.sshca_trust:type_name -> trassa.agent.v1.SshCaTrustResult
+	143, // 129: trassa.agent.v1.OperationResult.sshca_untrust:type_name -> trassa.agent.v1.SshCaTrustResult
+	144, // 130: trassa.agent.v1.OperationResult.access_user_ensure:type_name -> trassa.agent.v1.AccessUserEnsureResult
+	145, // 131: trassa.agent.v1.OperationResult.access_user_remove:type_name -> trassa.agent.v1.AccessUserRemoveResult
+	146, // 132: trassa.agent.v1.OperationResult.access_sessions_terminate:type_name -> trassa.agent.v1.AccessSessionsTerminateResult
+	147, // 133: trassa.agent.v1.OperationResult.access_rescue_grant:type_name -> trassa.agent.v1.AccessRescueGrantResult
+	148, // 134: trassa.agent.v1.OperationResult.terminal_open:type_name -> trassa.agent.v1.TerminalSessionResult
+	149, // 135: trassa.agent.v1.OperationResult.docker_ensure:type_name -> trassa.agent.v1.DockerEnsureResult
+	150, // 136: trassa.agent.v1.OperationResult.proxy_ensure:type_name -> trassa.agent.v1.ProxyEnsureResult
+	151, // 137: trassa.agent.v1.OperationResult.proxy_route_apply:type_name -> trassa.agent.v1.ProxyRouteApplyResult
+	152, // 138: trassa.agent.v1.OperationResult.deploy_build:type_name -> trassa.agent.v1.DeployBuildResult
+	153, // 139: trassa.agent.v1.OperationResult.deploy_release:type_name -> trassa.agent.v1.DeployReleaseResult
+	154, // 140: trassa.agent.v1.OperationResult.deploy_inspect:type_name -> trassa.agent.v1.DeployInspectResult
+	155, // 141: trassa.agent.v1.OperationResult.deploy_remove:type_name -> trassa.agent.v1.DeployRemoveResult
+	156, // 142: trassa.agent.v1.OperationResult.deploy_images_prune:type_name -> trassa.agent.v1.DeployImagesPruneResult
+	157, // 143: trassa.agent.v1.OperationResult.service_restart:type_name -> trassa.agent.v1.ServiceRestartResult
+	158, // 144: trassa.agent.v1.OperationResult.disk_cleanup:type_name -> trassa.agent.v1.DiskCleanupResult
+	159, // 145: trassa.agent.v1.OperationResult.cert_renew:type_name -> trassa.agent.v1.CertRenewResult
+	160, // 146: trassa.agent.v1.OperationResult.cert_autorenew:type_name -> trassa.agent.v1.CertAutorenewResult
+	161, // 147: trassa.agent.v1.OperationResult.disk_usage:type_name -> trassa.agent.v1.DiskUsageResult
+	162, // 148: trassa.agent.v1.OperationResult.config_read:type_name -> trassa.agent.v1.ConfigReadResult
+	163, // 149: trassa.agent.v1.OperationResult.exec_run:type_name -> trassa.agent.v1.ExecRunResult
+	164, // 150: trassa.agent.v1.OperationResult.vpn_probe_ensure:type_name -> trassa.agent.v1.VpnProbeEnsureResult
+	165, // 151: trassa.agent.v1.OperationResult.vpn_probe_run:type_name -> trassa.agent.v1.VpnProbeRunResult
+	29,  // 152: trassa.agent.v1.OperationResult.agent_rebind:type_name -> trassa.agent.v1.AgentRebindResult
+	166, // 153: trassa.agent.v1.OperationResult.container_update:type_name -> trassa.agent.v1.ContainerUpdateResult
+	43,  // 154: trassa.agent.v1.Preview.files:type_name -> trassa.agent.v1.FileChange
+	9,   // 155: trassa.agent.v1.FileChange.kind:type_name -> trassa.agent.v1.FileChangeKind
+	2,   // 156: trassa.agent.v1.RollbackPoint.kind:type_name -> trassa.agent.v1.RollbackKind
+	47,  // 157: trassa.agent.v1.SystemInventoryResult.services:type_name -> trassa.agent.v1.ServiceEntry
+	48,  // 158: trassa.agent.v1.SystemInventoryResult.containers:type_name -> trassa.agent.v1.ContainerEntry
+	49,  // 159: trassa.agent.v1.SystemInventoryResult.ports:type_name -> trassa.agent.v1.PortEntry
+	51,  // 160: trassa.agent.v1.MetricsBatch.metrics:type_name -> trassa.agent.v1.Metric
+	63,  // 161: trassa.agent.v1.Metric.labels:type_name -> trassa.agent.v1.Metric.LabelsEntry
+	10,  // 162: trassa.agent.v1.Event.severity:type_name -> trassa.agent.v1.EventSeverity
+	64,  // 163: trassa.agent.v1.Event.attributes:type_name -> trassa.agent.v1.Event.AttributesEntry
+	55,  // 164: trassa.agent.v1.LogChunk.records:type_name -> trassa.agent.v1.LogRecord
+	12,  // 165: trassa.agent.v1.LogSource.kind:type_name -> trassa.agent.v1.LogSourceKind
+	11,  // 166: trassa.agent.v1.LogRecord.level:type_name -> trassa.agent.v1.LogLevel
+	54,  // 167: trassa.agent.v1.LogRecord.source:type_name -> trassa.agent.v1.LogSource
+	65,  // 168: trassa.agent.v1.LogRecord.fields:type_name -> trassa.agent.v1.LogRecord.FieldsEntry
+	54,  // 169: trassa.agent.v1.LogSourceStatus.source:type_name -> trassa.agent.v1.LogSource
+	56,  // 170: trassa.agent.v1.LogsSubscribeResult.sources:type_name -> trassa.agent.v1.LogSourceStatus
+	55,  // 171: trassa.agent.v1.LogsReadResult.records:type_name -> trassa.agent.v1.LogRecord
+	66,  // 172: trassa.agent.v1.Subscribe.options:type_name -> trassa.agent.v1.Subscribe.OptionsEntry
+	173, // [173:173] is the sub-list for method output_type
+	173, // [173:173] is the sub-list for method input_type
+	173, // [173:173] is the sub-list for extension type_name
+	173, // [173:173] is the sub-list for extension extendee
+	0,   // [0:173] is the sub-list for field type_name
 }
 
 func init() { file_trassa_agent_v1_agent_proto_init() }
@@ -7115,7 +7261,8 @@ func file_trassa_agent_v1_agent_proto_init() {
 		(*OperationParams_ContainerUpdate)(nil),
 		(*OperationParams_TestConfigWrite)(nil),
 	}
-	file_trassa_agent_v1_agent_proto_msgTypes[26].OneofWrappers = []any{
+	file_trassa_agent_v1_agent_proto_msgTypes[26].OneofWrappers = []any{}
+	file_trassa_agent_v1_agent_proto_msgTypes[27].OneofWrappers = []any{
 		(*OperationResult_SystemInfo)(nil),
 		(*OperationResult_SystemInventory)(nil),
 		(*OperationResult_LogsSubscribe)(nil),
@@ -7169,8 +7316,8 @@ func file_trassa_agent_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trassa_agent_v1_agent_proto_rawDesc), len(file_trassa_agent_v1_agent_proto_rawDesc)),
-			NumEnums:      12,
-			NumMessages:   53,
+			NumEnums:      13,
+			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

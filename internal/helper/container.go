@@ -49,18 +49,18 @@ func (e *Executor) applyContainerUpdate(ctx context.Context, r *run) *agentv1.Op
 	hooks := imageupdate.Hooks{
 		Log: r.system,
 		Backup: func(paths []string) error {
-			r.phase = agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK_POINT
+			r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK_POINT)
 			m, err := e.Rollback.CreateState(op, paths, nil, rollback.State{})
 			if err != nil {
 				return errors.Join(errBackup, err)
 			}
 			point = &agentv1.RollbackPoint{Kind: agentv1.RollbackKind_ROLLBACK_KIND_RELEASE, Ref: filepath.Join(e.Rollback.Dir, op),
 				Files: uint32(len(m.Files)), Bytes: uint64(m.TotalBytes)}
-			r.phase = agentv1.OperationPhase_OPERATION_PHASE_APPLY
+			r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_APPLY)
 			return nil
 		},
 		Restore: func() error {
-			r.phase = agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK
+			r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK)
 			_, err := e.Rollback.Restore(op)
 			return err
 		},

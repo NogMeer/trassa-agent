@@ -400,6 +400,27 @@ message OperationProgress {
   BackupProgress backup = 6;
   // Ход релиза и сборки (E17).
   DeployProgress deploy = 7;
+  // Шаг процесса (наглядный ход, decisions/process-progress.md панели): кадр шага идёт с seq = 0 и пустым chunk —
+  // старая панель отбрасывает его (seq < 1), журнал не растёт. Старый агент шага не шлёт: панель берёт шаг из phase
+  // кадров вывода.
+  OperationStep step = 8;
+}
+
+enum StepState {
+  STEP_STATE_UNSPECIFIED = 0;
+  STEP_STATE_RUNNING = 1;
+  STEP_STATE_DONE = 2;
+  STEP_STATE_FAILED = 3;
+  STEP_STATE_SKIPPED = 4;
+}
+
+// key — шаг плана типа операции: фаза (preview, rollback_point, apply, verify, confirm, rollback) или свой шаг
+// обработчика; ключ вне плана панель не принимает. Начало шага закрывает предыдущие идущие шаги.
+message OperationStep {
+  string key = 1;
+  StepState state = 2;
+  // Готовность внутри шага, 0–100; нет — шаг без меры (крутилка).
+  optional uint32 percent = 3;
 }
 
 enum OperationOutcome {

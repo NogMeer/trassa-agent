@@ -126,7 +126,7 @@ type configChange struct {
 
 func (e *Executor) runConfigChange(ctx context.Context, r *run, c configChange) *agentv1.OperationResult {
 	op := strings.ToLower(r.body.GetOperationId())
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK_POINT
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK_POINT)
 	cw := time.Duration(r.body.GetConfirmWithinSec()) * time.Second
 	// Изменение с автооткатом: его возврат (rollback.restore) тоже только с автооткатом.
 	c.state.Confirm = cw > 0
@@ -149,7 +149,7 @@ func (e *Executor) runConfigChange(ctx context.Context, r *run, c configChange) 
 		}
 	}
 	undo := func(code, why string) *agentv1.OperationResult {
-		r.phase = agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK
+		r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_ROLLBACK)
 		r.system("%s; возвращаю прежнее состояние", why)
 		if cw > 0 {
 			e.disarmAuto(ctx, op)
@@ -168,7 +168,7 @@ func (e *Executor) runConfigChange(ctx context.Context, r *run, c configChange) 
 		res.RollbackPoint = point
 		return res
 	}
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_APPLY
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_APPLY)
 	if err := c.apply(); err != nil {
 		code := CodeApplyFailed
 		if c.code != nil {
@@ -181,13 +181,13 @@ func (e *Executor) runConfigChange(ctx context.Context, r *run, c configChange) 
 			return undo(CodeVerifyFailed, "Службы не перезапустились: "+err.Error())
 		}
 	}
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_VERIFY
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_VERIFY)
 	if err := c.verify(); err != nil {
 		return undo(CodeVerifyFailed, "Проверка не прошла: "+err.Error())
 	}
 	var res *agentv1.OperationResult
 	if cw > 0 {
-		r.phase = agentv1.OperationPhase_OPERATION_PHASE_AWAIT_CONFIRM
+		r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_AWAIT_CONFIRM)
 		r.system("Применено; жду подтверждения связи %d с", r.body.GetConfirmWithinSec())
 		res = r.result(agentv1.OperationOutcome_OPERATION_OUTCOME_AWAITING_CONFIRM, "", "Применено, ждёт подтверждения")
 	} else {
@@ -373,7 +373,7 @@ func (e *Executor) applyUpdate(ctx context.Context, r *run) *agentv1.OperationRe
 		"/usr/bin/systemctl", "restart", "trassa-helper.service", "trassa-agent.service"); err != nil {
 		return fail("UPDATE_INSTALL_FAILED", "перезапуск: "+err.Error())
 	}
-	r.phase = agentv1.OperationPhase_OPERATION_PHASE_AWAIT_CONFIRM
+	r.setPhase(agentv1.OperationPhase_OPERATION_PHASE_AWAIT_CONFIRM)
 	r.system("Версия %s установлена; жду её выхода на связь", p.GetVersion())
 	return r.result(agentv1.OperationOutcome_OPERATION_OUTCOME_AWAITING_CONFIRM, "", "Новая версия запускается")
 }
