@@ -1,3 +1,5 @@
 # Ложные срабатывания gitleaks: отпечаток находки и причина. Настоящие секреты сюда не вносятся.
 # публичный ключ minisign выпусков trassa-release-1, зашит намеренно (scripts/install.sh:24)
 1c2176d7847773810a09466695591b900882587e:scripts/install.sh:generic-api-key:24
+# тестовое значение SECRET_KEY в проверке переменных ноды Remnawave, не секрет (internal/deploy/hostnet_test.go:154)
+b28a7c22c9c5505fb64afb9751fe2d5e6f3302d5:internal/deploy/hostnet_test.go:generic-api-key:154
