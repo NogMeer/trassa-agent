@@ -246,6 +246,8 @@ message OperationParams {
     AgentRebindParams agent_rebind = 120;
     // E10, обновления образов: 130–139.
     ContainerUpdateParams container_update = 130;
+    // E07, обнаружение связей: 140–149.
+    NetPeersParams net_peers = 140;
     // Только в сборке с тегом testops.
     TestConfigWriteParams test_config_write = 100;
   }
@@ -517,6 +519,8 @@ message OperationResult {
     AgentRebindResult agent_rebind = 120;
     // E10, обновления образов: 130–139.
     ContainerUpdateResult container_update = 130;
+    // E07, обнаружение связей: 140–149.
+    NetPeersResult net_peers = 140;
   }
 }
 
@@ -752,4 +756,49 @@ message NetCheckResult {
   // Если не достучался: TIMEOUT, REFUSED, UNRESOLVED, UNREACHABLE, ERROR; FORBIDDEN_TARGET — цель или один из её
   // адресов loopback, link-local (в том числе 169.254.169.254), unspecified или multicast; соединения не было.
   string error = 3;
+}
+
+// ---------- E07: обнаружение связей (decisions/E07-link-discovery.md) ----------
+
+// net.peers: установленные соединения сервера с адресами из списка панели. Исполняет агент без прав по
+// /proc/net/{tcp,tcp6,udp,udp6}; всё, чего нет в списке (адреса клиентов, эфемерные порты), сервер не покидает.
+message NetPeersParams {
+  // Адреса парка: IP-литералы без зоны, 1–1024, без повторов; loopback, link-local, multicast, unspecified — отказ.
+  repeated string addresses = 1;
+  // Окно наблюдения до 30000 мс: снимок сразу и каждые 2 с. 0 — один снимок.
+  uint32 window_ms = 2;
+}
+
+enum NetPeerProtocol {
+  NET_PEER_PROTOCOL_UNSPECIFIED = 0;
+  NET_PEER_PROTOCOL_TCP = 1;
+  NET_PEER_PROTOCOL_UDP = 2;
+}
+
+enum NetPeerDirection {
+  NET_PEER_DIRECTION_UNSPECIFIED = 0;
+  // Соединение начал этот сервер; port — порт слушателя на адресе из списка.
+  NET_PEER_DIRECTION_OUTBOUND = 1;
+  // Соединение пришло с адреса из списка; port — слушающий порт этого сервера.
+  NET_PEER_DIRECTION_INBOUND = 2;
+}
+
+message NetPeer {
+  // Адрес из NetPeersParams.addresses (в том же написании).
+  string address = 1;
+  NetPeerProtocol protocol = 2;
+  NetPeerDirection direction = 3;
+  // Порт слушателя, 1–65535.
+  uint32 port = 4;
+  // Наибольшее число одновременных соединений по снимкам окна.
+  uint32 connections = 5;
+}
+
+message NetPeersResult {
+  // До 4096 записей.
+  repeated NetPeer peers = 1;
+  // Сделано снимков.
+  uint32 samples = 2;
+  // Записей было больше 4096: отданы первые.
+  bool truncated = 3;
 }

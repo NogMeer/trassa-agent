@@ -12,6 +12,7 @@ import (
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
 	"github.com/NogMeer/trassa-agent/internal/netcheck"
+	"github.com/NogMeer/trassa-agent/internal/netpeers"
 	"github.com/NogMeer/trassa-agent/internal/nonce"
 	"github.com/NogMeer/trassa-agent/internal/opcheck"
 	"github.com/NogMeer/trassa-agent/internal/ops"
@@ -59,6 +60,16 @@ func (a *Agent) localOperation(sctx context.Context, c *conn, raw []byte, opID s
 	switch b.GetType() {
 	case ops.TypeNetCheck:
 		res.Data = &agentv1.OperationResult_NetCheck{NetCheck: netcheck.Run(context.WithoutCancel(sctx), b.GetParams().GetNetCheck())}
+		res.Outcome = agentv1.OperationOutcome_OPERATION_OUTCOME_SUCCEEDED
+	case ops.TypeNetPeers:
+		peers, err := netpeers.Run(context.WithoutCancel(sctx), b.GetParams().GetNetPeers())
+		if err != nil {
+			a.cfg.Log.Warn("net.peers: таблицы сокетов", "err", err)
+			res.Outcome = agentv1.OperationOutcome_OPERATION_OUTCOME_FAILED
+			res.ErrorCode = netpeers.ErrUnavailable
+			break
+		}
+		res.Data = &agentv1.OperationResult_NetPeers{NetPeers: peers}
 		res.Outcome = agentv1.OperationOutcome_OPERATION_OUTCOME_SUCCEEDED
 	default:
 		res.Outcome = agentv1.OperationOutcome_OPERATION_OUTCOME_FAILED
