@@ -14,6 +14,7 @@ import (
 	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
+	"github.com/NogMeer/trassa-agent/internal/config"
 )
 
 // Метки контейнеров Trassa.
@@ -109,6 +110,12 @@ func (e *Env) Inspect(ctx context.Context, app string) (*agentv1.DeployInspectRe
 		rt.Containers = append(rt.Containers, ac)
 	}
 	for _, rt := range byApp {
+		// Compose: у сервисов нет метки релиза — он в состоянии приложения.
+		if rt.ReleaseId == "" && config.IsUUID(rt.AppId) {
+			if st, err := e.loadApp(rt.AppId); err == nil {
+				rt.ReleaseId = st.Release
+			}
+		}
 		res.Apps = append(res.Apps, rt)
 	}
 	sort.Slice(res.Apps, func(i, j int) bool { return res.Apps[i].AppId < res.Apps[j].AppId })

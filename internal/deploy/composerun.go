@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
 	"github.com/NogMeer/trassa-agent/internal/fsutil"
@@ -149,6 +150,24 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	if err != nil {
 		return nil, false, err
 	}
+	// Сервисы с доменом, изменившиеся с прошлого релиза, выкатываются рядом на новом порту (без простоя).
+	prevDoc, _ := fsutil.ReadLimited(filepath.Join(e.appDir(p.GetAppId()), "compose", composeFile), 1<<20)
+	roll, err := e.rollable(ctx, p.GetAppId(), prevDoc, doc, ports)
+	if err != nil {
+		return nil, false, err
+	}
+	prevPorts := map[string]int{}
+	for k, v := range ports {
+		prevPorts[k] = v
+	}
+	if len(roll) > 0 {
+		if err := e.rollPorts(ctx, roll, ports); err != nil {
+			return nil, false, err
+		}
+		if doc, images, err = ComposeDoc(p.GetCompose(), spec); err != nil {
+			return nil, false, err
+		}
+	}
 	env, secrets, err := j.Open.Env(p.GetEnv(), p.GetEnvPlain(), FieldEnv)
 	if err != nil {
 		return nil, false, err
@@ -161,12 +180,9 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 		return nil, false, err
 	}
 	secrets = append(secrets, pw)
-	if old, err := e.appContainers(ctx, p.GetAppId()); err == nil {
-		for _, c := range old {
-			if c.State == "running" {
-				res.PreviousReleaseId = c.Labels[LabelRelease]
-			}
-		}
+	// Номер релиза у сервисов compose — не метка (смена метки пересоздала бы каждый сервис), а состояние приложения.
+	if st, err := e.loadApp(p.GetAppId()); err == nil {
+		res.PreviousReleaseId = st.Release
 	}
 	step(agentv1.DeployStep_DEPLOY_STEP_PULL, 0)
 	for _, img := range images {
@@ -252,8 +268,28 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	if h := p.GetHealthcheck(); h != nil {
 		wait = h.GetTimeoutSec()
 	}
-	if _, err := e.compose(ctx, spec, dir, penv, "up", "-d", "--wait", "--wait-timeout", strconv.Itoa(int(wait)),
-		"--no-build", "--pull", "never", "--remove-orphans"); err != nil {
+	var old, fresh []string
+	if len(roll) > 0 {
+		// Выкат рядом: при сбое новые контейнеры убираются, прежние работают дальше, прокси не трогался.
+		old, fresh, err = e.rollUp(ctx, spec, dir, penv, docServices(doc), roll, waitArg(wait))
+		back := restore
+		restore = func() bool {
+			e.dropFresh(ctx, fresh)
+			return back()
+		}
+		if err == nil {
+			for _, svc := range roll {
+				if err = tcpReady(ctx, ports[svc], time.Duration(wait)*time.Second); err != nil {
+					res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_HEALTHCHECK
+					return res, restore(), fmt.Errorf("сервис %s не принимает соединения: %w", svc, err)
+				}
+			}
+		}
+	} else {
+		_, err = e.compose(ctx, spec, dir, penv, "up", "-d", "--wait", "--wait-timeout", waitArg(wait),
+			"--no-build", "--pull", "never", "--remove-orphans")
+	}
+	if err != nil {
 		res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_START
 		return res, restore(), errors.New(clean(err.Error(), secrets))
 	}
@@ -282,6 +318,18 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 		return res, restore(), err
 	}
 	res.RoutesHash = hash
+	if len(roll) > 0 {
+		step(agentv1.DeployStep_DEPLOY_STEP_DRAIN, 0)
+		if err := e.rollFinish(ctx, spec, dir, penv, old, p.GetDrainSeconds(), waitArg(wait)); err != nil {
+			// Прежние контейнеры могли уже остановиться: возвращается прежний документ и маршруты на его порты.
+			res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_STOP_OLD
+			rolled := restore()
+			if h, rerr := e.composeRoutes(context.WithoutCancel(ctx), p, prevPorts); rerr == nil {
+				res.RoutesHash = h
+			}
+			return res, rolled, errors.New(clean(err.Error(), secrets))
+		}
+	}
 	if cs, err := e.appContainers(ctx, p.GetAppId()); err == nil {
 		for _, c := range cs {
 			res.ContainerIds = append(res.ContainerIds, c.ID)
@@ -293,6 +341,9 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	}
 	if err := e.recordImages(p.GetAppId(), "compose", images...); err != nil && j.Log != nil {
 		j.Log("список образов приложения не обновлён: " + err.Error())
+	}
+	if err := e.setRelease(p.GetAppId(), p.GetReleaseId()); err != nil && j.Log != nil {
+		j.Log("номер релиза приложения не записан: " + err.Error())
 	}
 	return res, false, nil
 }

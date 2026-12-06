@@ -27,6 +27,8 @@ import (
 type appState struct {
 	Kind   string   `json:"kind"`
 	Images []string `json:"images"`
+	// Release — работающий релиз compose (у его сервисов нет метки релиза: она пересоздавала бы их каждый раз).
+	Release string `json:"release,omitempty"`
 }
 
 func (e *Env) appDir(app string) string { return filepath.Join(e.AppsDir, app) }
@@ -67,6 +69,16 @@ func (e *Env) saveApp(app string, st *appState) error {
 		_, err := w.Write(raw)
 		return err
 	})
+}
+
+// setRelease — работающий релиз приложения compose.
+func (e *Env) setRelease(app, release string) error {
+	st, err := e.loadApp(app)
+	if err != nil {
+		return err
+	}
+	st.Release = release
+	return e.saveApp(app, st)
 }
 
 // recordImages — образы релиза в списке приложения (для deploy.images.prune).

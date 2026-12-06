@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -234,8 +235,17 @@ func (e *Env) composeBinds(binds []hostBind) error {
 			if rerr != nil || strings.HasPrefix(rel, "..") || !HostPathOK("/"+filepath.ToSlash(rel)) {
 				return forbidden("папка сервера %s ведёт вне разрешённых", p)
 			}
-			if st, err := os.Stat(real); err != nil || !(st.IsDir() || st.Mode().IsRegular()) {
+			st, err := os.Stat(real)
+			if err != nil || !(st.IsDir() || st.Mode().IsRegular()) {
 				return forbidden("папка сервера %s: не каталог и не файл", p)
+			}
+			// Папка стека или дома (.env, .ssh, .docker) целиком не монтируется: скрытый файл на её первом уровне — отказ.
+			if st.IsDir() {
+				if hidden, err := hiddenEntry(real); err != nil {
+					return err
+				} else if hidden != "" {
+					return forbidden("папка сервера %s: в ней скрытый файл %s — смонтируйте подпапку с данными", p, hidden)
+				}
 			}
 		case errors.Is(err, os.ErrNotExist):
 			fd, err := fsutil.MkdirAllNoFollow(e.path(p), 0o755)
@@ -248,4 +258,27 @@ func (e *Env) composeBinds(binds []hostBind) error {
 		}
 	}
 	return nil
+}
+
+// hiddenEntry — первое имя на «.» в каталоге (без обхода вглубь: каталог данных бывает огромным).
+func hiddenEntry(dir string) (string, error) {
+	f, err := os.Open(dir)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	for {
+		names, err := f.Readdirnames(1024)
+		for _, n := range names {
+			if strings.HasPrefix(n, ".") {
+				return n, nil
+			}
+		}
+		if err == io.EOF {
+			return "", nil
+		}
+		if err != nil {
+			return "", err
+		}
+	}
 }

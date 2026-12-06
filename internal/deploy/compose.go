@@ -175,7 +175,14 @@ var hostRoots = []string{"/opt/", "/srv/", "/mnt/", "/media/", "/data/", "/home/
 
 var hostDenied = []string{"/opt/trassa", "/opt/containerd"}
 
-// HostPathOK — папка сервера для bind: абсолютная, очищенная, строго внутри hostRoots, без скрытых частей.
+// deepRoots — корни, где первый уровень — чей-то домашний каталог (.ssh, .docker): целиком он не монтируется,
+// только подпапки (/home/user/data).
+var deepRoots = []string{"/home/"}
+
+// HostPathOK — папка сервера для bind: абсолютная, очищенная, строго внутри hostRoots, без скрытых частей; в
+// deepRoots — не выше второго уровня. Скрытое внутри смонтированной папки запретом частей пути не закрыть: агент
+// ещё проверяет, что в самой папке нет скрытых файлов (composeBinds), а каждую папку — и для чтения — подтверждает
+// человек в панели.
 func HostPathOK(p string) bool {
 	if !strings.HasPrefix(p, "/") || path.Clean(p) != p || !printable(p, 512) || strings.ContainsAny(p, "$:,") {
 		return false
@@ -184,6 +191,11 @@ func HostPathOK(p string) bool {
 	for _, r := range hostRoots {
 		if strings.HasPrefix(p, r) && len(p) > len(r) {
 			in = true
+		}
+	}
+	for _, r := range deepRoots {
+		if strings.HasPrefix(p, r) && !strings.Contains(p[len(r):], "/") {
+			return false
 		}
 	}
 	for _, d := range hostDenied {
@@ -1056,7 +1068,9 @@ func (c *composeChecker) service(name string, v any) (map[string]any, error) {
 }
 
 func (c *composeChecker) trassaLabels(service string) map[string]any {
-	return map[string]any{LabelApp: c.s.App, LabelRelease: c.s.Release, LabelService: service}
+	// Без номера релиза: метка меняла бы описание каждого сервиса, и compose пересоздавал бы весь стек (с базой)
+	// на каждом выкате. Релиз хранится в состоянии приложения (appState.Release).
+	return map[string]any{LabelApp: c.s.App, LabelService: service}
 }
 
 func jsonEqual(a, b any) bool {

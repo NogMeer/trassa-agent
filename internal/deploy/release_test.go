@@ -823,7 +823,7 @@ func TestComposeHostPaths(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"/", "/opt", "/etc/passwd", "/root/x", "/var/run/docker.sock", "/var/lib/docker/volumes",
-		"/home/u/.ssh", "/opt/trassa/x", "/opt/../etc", "opt/x", "/opt/x/", "/opt/a:b", "/opt/${X}"} {
+		"/home/u/.ssh", "/home/u", "/opt/trassa/x", "/opt/../etc", "opt/x", "/opt/x/", "/opt/a:b", "/opt/${X}"} {
 		if HostPathOK(p) {
 			t.Errorf("%s должен быть запрещён", p)
 		}
@@ -863,6 +863,20 @@ func TestComposeBindSymlink(t *testing.T) {
 	}
 	if err := e.composeBinds([]hostBind{{Path: "/opt/link"}}); !errors.Is(err, ErrComposeDenied) {
 		t.Fatalf("ссылка наружу: %v", err)
+	}
+	// Папка стека с .env целиком не монтируется — только подпапка с данными.
+	stack := e.path("/opt/stack")
+	if err := os.MkdirAll(filepath.Join(stack, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stack, ".env"), []byte("DB_PASSWORD=x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.composeBinds([]hostBind{{Path: "/opt/stack"}}); !errors.Is(err, ErrComposeDenied) {
+		t.Fatalf("папка с .env: %v", err)
+	}
+	if err := e.composeBinds([]hostBind{{Path: "/opt/stack/data"}}); err != nil {
+		t.Fatal(err)
 	}
 	if err := e.composeBinds([]hostBind{{Path: "/opt/new/dir"}}); err != nil {
 		t.Fatalf("новая папка: %v", err)
