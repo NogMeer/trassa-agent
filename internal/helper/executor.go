@@ -995,4 +995,6 @@ var ExtraCapabilities = []string{
 	// E17 compose из Git: тома и сети с явным name (перенимание), папки сервера, init, reservations, порт сервиса
 	// у маршрута, build target, пустой путь проверки здоровья у compose.
 	"deploy.compose.v2",
+	// Сборка на сервере приложения без реестра: deploy.build без push_to, образ по ID (sha256:…) в выкате и откате.
+	"deploy.build.local",
 }

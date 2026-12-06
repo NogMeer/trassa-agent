@@ -459,7 +459,11 @@ func (e *Env) Build(ctx context.Context, j BuildJob) (*agentv1.DeployBuildResult
 		return nil, err
 	}
 	tag := p.GetReleaseId()
-	local := p.GetImageRepo() + ":" + tag
+	repo := p.GetImageRepo()
+	if p.GetPushTo() == nil {
+		repo = LocalRepo + p.GetAppId()
+	}
+	local := repo + ":" + tag
 	args := []string{"buildx", "build", "--builder", builder, "--load", "--progress=plain", "--provenance=false", "-t", local}
 	for _, k := range names {
 		args = append(args, "--secret", "id="+k+",env="+SecretPrefix+k)
@@ -535,6 +539,19 @@ func (e *Env) Build(ctx context.Context, j BuildJob) (*agentv1.DeployBuildResult
 	}
 	res.ImageId, res.SizeBytes = ii.ID, uint64(ii.Size)
 
+	if p.GetPushTo() == nil {
+		// Тег по ID держит образ от «docker image prune» и делает его видимым в списке образов приложения;
+		// сборочный тег (по релизу) снимается: несколько сборок compose одного релиза его переиспользуют.
+		idTag := strings.TrimPrefix(ii.ID, "sha256:")[:12]
+		if err := e.dockerJSON(ctx, http.MethodPost, "/images/"+local+"/tag?repo="+url.QueryEscape(repo)+"&tag="+idTag, nil, nil); err != nil {
+			return res, err
+		}
+		_ = e.dockerJSON(context.WithoutCancel(ctx), http.MethodDelete, "/images/"+local, nil, nil)
+		res.ImageRef = ii.ID
+		res.DurationSec = uint32(time.Since(start) / time.Second)
+		return res, nil
+	}
+
 	step(agentv1.DeployStep_DEPLOY_STEP_PUSH, 0)
 	digest, _, err := e.push(ctx, p.GetImageRepo(), tag, auth, secrets)
 	// Локальный тег сборщику не нужен: образ берут рабочие серверы из реестра.
@@ -546,6 +563,9 @@ func (e *Env) Build(ctx context.Context, j BuildJob) (*agentv1.DeployBuildResult
 	res.DurationSec = uint32(time.Since(start) / time.Second)
 	return res, nil
 }
+
+// LocalRepo — репозиторий образов, собранных без реестра: trassa-local/<app_id>:<12 знаков ID>.
+const LocalRepo = "trassa-local/"
 
 // railpack — бинарник railpack из архива, скачанного агентом (сумма сверяется с таблицей помощника).
 func (e *Env) railpack(_ context.Context, t *agentv1.DeployTool, op string) (string, error) {

@@ -4,7 +4,9 @@ package deploy
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"net/netip"
 	"os"
@@ -42,7 +44,11 @@ func (f *deployFixture) fakeBuild(t *testing.T, dockerfile func(src string)) *[]
 			return []byte(commit + "\n"), nil
 		case c.Name == "docker" && c.Args[1] == "build":
 			f.d.mu.Lock()
-			f.d.images["registry.example.com/team/app:"+rel1] = 4096
+			for i, a := range c.Args {
+				if a == "-t" {
+					f.d.images[c.Args[i+1]] = 4096
+				}
+			}
 			f.d.mu.Unlock()
 			return []byte("#5 RUN npm ci\n#5 token npm-secret-1 leaked\n#6 DONE\n"), nil
 		}
@@ -108,6 +114,63 @@ func TestBuild(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(f.e.BuildDir, rel1)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("каталог сборки остался: %v", err)
+	}
+}
+
+// Сборка на сервере приложения без реестра: образ остаётся здесь с тегом по ID, ссылка — ID, push нет.
+func TestBuildLocal(t *testing.T) {
+	f := newDeployFixture(t)
+	f.fakeBuild(t, func(src string) { _ = os.WriteFile(filepath.Join(src, "Dockerfile"), []byte("FROM scratch\n"), 0o644) })
+	p := f.buildParams(t)
+	p.PushTo, p.ImageRepo, p.DeadlineMs = nil, "", 1_800_000_600_000
+	if err := ValidateBuild(p, 1_800_000_000_000); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.e.Build(context.Background(), BuildJob{Params: p, Open: &Opener{Key: f.key, Body: f.body, App: app1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte(LocalRepo + app1 + ":" + rel1))
+	id := "sha256:" + hex.EncodeToString(sum[:])
+	if res.GetImageRef() != id || res.GetPushed() || len(f.d.auth) != 0 {
+		t.Fatalf("итог %+v, push %v", res, f.d.auth)
+	}
+	f.d.mu.Lock()
+	_, kept := f.d.images[LocalRepo+app1+":"+id[7:19]]
+	_, build := f.d.images[LocalRepo+app1+":"+rel1]
+	f.d.mu.Unlock()
+	if !kept || build {
+		t.Fatalf("теги: %v", f.d.images)
+	}
+	// Выкат того же сервера: без pull, по ID; чужой реестр к локальному образу не прикладывается.
+	f.d.mu.Lock()
+	f.d.images[id] = 4096
+	f.d.mu.Unlock()
+	r := f.release(t, rel1, id)
+	r.PullFrom, r.KeepImages = nil, []string{id}
+	if _, _, err := f.run(r); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.d.pulls) != 0 || f.d.running(app1)[0].Image != id {
+		t.Fatalf("pull %v", f.d.pulls)
+	}
+	r.PullFrom = f.release(t, rel1, id).PullFrom
+	if ValidateRelease(r, 1_800_000_000_000) == nil {
+		t.Fatal("pull_from у локального образа принят")
+	}
+	// Образ удалили с сервера — DEPLOY_IMAGE_GONE, а не попытка тянуть из Docker Hub.
+	f.d.reset()
+	f.d.mu.Lock()
+	delete(f.d.images, id)
+	f.d.mu.Unlock()
+	r.PullFrom = nil
+	r.ReleaseId = rel2
+	if _, _, err := f.run(r); !errors.Is(err, ErrImageGone) || len(f.d.pulls) != 0 {
+		t.Fatalf("нет образа: %v %v", err, f.d.pulls)
+	}
+	p.ImageRepo = "registry.example.com/team/app"
+	if ValidateBuild(p, 1_800_000_000_000) == nil {
+		t.Fatal("image_repo без push_to принят")
 	}
 }
 

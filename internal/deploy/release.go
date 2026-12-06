@@ -89,6 +89,16 @@ func canonRegistry(h string) string {
 // Учётные данные уходят только реестру pull_from: dockerd не сверяет serveraddress с хостом образа, и образ
 // из чужого реестра получил бы логин и пароль реестра пространства.
 func (e *Env) pull(ctx context.Context, ref string, from *agentv1.RegistryAuth, auth string, secrets []string) error {
+	// Собранный здесь без реестра: тянуть неоткуда, образ обязан быть на сервере (его могли удалить вручную).
+	if LocalImage(ref) {
+		if _, err := e.imageInspect(ctx, ref); err != nil {
+			if strings.Contains(err.Error(), "HTTP 404") {
+				return fmt.Errorf("%w: образа %s нет на сервере", ErrImageGone, ref)
+			}
+			return err
+		}
+		return nil
+	}
 	repo, digest, _ := strings.Cut(ref, "@")
 	hdr := map[string]string{}
 	if auth != "" && from != nil && registryOf(ref) == canonRegistry(from.GetServer()) {

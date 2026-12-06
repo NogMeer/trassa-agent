@@ -28,6 +28,7 @@ var (
 	repoRe     = `[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[0-9]{1,5})?(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*`
 	imageRepo  = regexp.MustCompile(`^` + repoRe + `$`)
 	pinnedRe   = regexp.MustCompile(`^` + repoRe + `@sha256:[0-9a-f]{64}$`)
+	localRe    = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 	hostPortRe = regexp.MustCompile(`^[a-z0-9]+(?:[.-][a-z0-9]+)*(?::[0-9]{1,5})?$`)
 	hostRe     = regexp.MustCompile(`^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$`)
 	envNameRe  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
@@ -58,6 +59,18 @@ func PinnedImage(ref string) error {
 		return fmt.Errorf("%w: %q", ErrImageNotPinned, ref)
 	}
 	return nil
+}
+
+// LocalImage — образ, собранный на этом сервере без реестра (deploy.build без push_to): ID — sha256 конфигурации
+// образа, неизменяем, как дайджест в реестре.
+func LocalImage(ref string) bool { return localRe.MatchString(ref) }
+
+// RunImage — образ для запуска: из реестра по дайджесту или локальный по ID.
+func RunImage(ref string) error {
+	if LocalImage(ref) {
+		return nil
+	}
+	return PinnedImage(ref)
 }
 
 func checkApp(id string) error {
@@ -276,10 +289,10 @@ func ValidateRelease(p *agentv1.DeployReleaseParams, issuedAtMs int64) error {
 	}
 	switch p.GetKind() {
 	case agentv1.ReleaseKind_RELEASE_KIND_CONTAINER:
-		if err := PinnedImage(p.GetImageRef()); err != nil {
+		if err := RunImage(p.GetImageRef()); err != nil {
 			return err
 		}
-		if f := p.GetPullFrom(); f != nil && registryOf(p.GetImageRef()) != canonRegistry(f.GetServer()) {
+		if f := p.GetPullFrom(); f != nil && (LocalImage(p.GetImageRef()) || registryOf(p.GetImageRef()) != canonRegistry(f.GetServer())) {
 			return errors.New("pull_from: реестр не совпадает с реестром образа")
 		}
 		if p.GetCompose() != "" {
@@ -363,7 +376,7 @@ func ValidateRelease(p *agentv1.DeployReleaseParams, issuedAtMs int64) error {
 		return errors.New("keep_images")
 	}
 	for _, k := range p.GetKeepImages() {
-		if err := PinnedImage(k); err != nil {
+		if err := RunImage(k); err != nil {
 			return err
 		}
 	}
@@ -379,7 +392,7 @@ func ValidateRollback(p *agentv1.DeployRollbackParams, issuedAtMs int64) error {
 }
 
 // ValidateBuild — deploy.build: git по https без учётных данных в адресе, коммит, секреты сборки отдельно от
-// аргументов, push — учётными данными сборщика.
+// аргументов, push — учётными данными сборщика. Без push_to образ остаётся на этом сервере (выкат здесь же).
 func ValidateBuild(p *agentv1.DeployBuildParams, issuedAtMs int64) error {
 	if err := checkApp(p.GetAppId()); err != nil {
 		return err
@@ -443,7 +456,10 @@ func ValidateBuild(p *agentv1.DeployBuildParams, issuedAtMs int64) error {
 		return errors.New("memory_limit_mb: 256–65536")
 	}
 	if p.GetPushTo() == nil {
-		return errors.New("push_to")
+		if p.GetImageRepo() != "" {
+			return errors.New("image_repo без push_to")
+		}
+		return checkDeadline(p.GetDeadlineMs(), issuedAtMs, MaxBuildRun)
 	}
 	if err := checkRegistry(p.GetPushTo(), "push_to"); err != nil {
 		return err
@@ -470,7 +486,7 @@ func ValidateControl(p *agentv1.DeployControlParams, issuedAtMs int64) error {
 // ValidateRemove — deploy.remove.
 func ValidateRemove(p *agentv1.DeployRemoveParams) error { return checkApp(p.GetAppId()) }
 
-// ValidateImagesPrune — deploy.images_prune: образы точек отката — только закреплённые.
+// ValidateImagesPrune — deploy.images_prune: образы точек отката — только закреплённые или локальные по ID.
 func ValidateImagesPrune(p *agentv1.DeployImagesPruneParams) error {
 	if err := checkApp(p.GetAppId()); err != nil {
 		return err
@@ -479,7 +495,7 @@ func ValidateImagesPrune(p *agentv1.DeployImagesPruneParams) error {
 		return errors.New("keep_images")
 	}
 	for _, k := range p.GetKeepImages() {
-		if err := PinnedImage(k); err != nil {
+		if err := RunImage(k); err != nil {
 			return err
 		}
 	}

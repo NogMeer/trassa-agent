@@ -954,7 +954,7 @@ func (c *composeChecker) service(name string, v any) (map[string]any, error) {
 			res, err = c.ulimits(val, w)
 		case "image":
 			s, _ := val.(string)
-			if err := PinnedImage(s); err != nil {
+			if err := RunImage(s); err != nil {
 				return nil, err
 			}
 			c.images = append(c.images, s)

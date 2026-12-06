@@ -5,8 +5,10 @@ package deploy
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -243,13 +245,29 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("{\"status\":\"Pushed\"}\n{\"aux\":{\"Tag\":\"x\",\"Digest\":\"sha256:" + strings.Repeat("f", 64) + "\",\"Size\":10}}\n"))
 	case strings.HasPrefix(p, "/containers/buildx_buildkit_"):
 		_, _ = w.Write([]byte(`{"State":{"OOMKilled":false}}`))
+	case strings.HasPrefix(p, "/images/") && strings.HasSuffix(p, "/tag"):
+		ref := strings.TrimSuffix(strings.TrimPrefix(p, "/images/"), "/tag")
+		if _, ok := fd.images[ref]; !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fd.images[r.URL.Query().Get("repo")+":"+r.URL.Query().Get("tag")] = fd.images[ref]
+		w.WriteHeader(http.StatusCreated)
 	case strings.HasPrefix(p, "/images/") && strings.HasSuffix(p, "/json"):
 		ref := strings.TrimSuffix(strings.TrimPrefix(p, "/images/"), "/json")
 		if _, ok := fd.images[ref]; !ok {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"Id": "sha256:" + ref, "Size": fd.images[ref]})
+		// Локальный образ (собран без реестра) — по ID; ID сборки — sha256 от ссылки.
+		id := "sha256:" + ref
+		if LocalImage(ref) {
+			id = ref
+		} else if strings.HasPrefix(ref, LocalRepo) {
+			sum := sha256.Sum256([]byte(ref))
+			id = "sha256:" + hex.EncodeToString(sum[:])
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Id": id, "Size": fd.images[ref]})
 	case strings.HasPrefix(p, "/images/") && r.Method == http.MethodDelete:
 		delete(fd.images, strings.TrimPrefix(p, "/images/"))
 		_, _ = w.Write([]byte(`[]`))
