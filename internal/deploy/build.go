@@ -507,6 +507,9 @@ func (e *Env) Build(ctx context.Context, j BuildJob) (*agentv1.DeployBuildResult
 			return nil, fmt.Errorf("%w: Dockerfile: %v", ErrBuildUnsupported, err)
 		}
 		args = append(args, "-f", copyTo)
+		if t := p.GetTarget(); t != "" {
+			args = append(args, "--target", t)
+		}
 	}
 	args = append(args, ctxDir)
 

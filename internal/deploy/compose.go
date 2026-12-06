@@ -123,13 +123,81 @@ type composeSpec struct {
 	Vars          map[string]bool // имена, на которые можно ссылаться ${NAME}: ключи env и env_plain
 	Ports         map[string]int  // сервис → порт на 127.0.0.1
 	ContainerPort uint32
-	LogOpts       map[string]string
+	// TargetPorts — сервис → порт в контейнере (ProxyRoute.port, deploy.compose.v2); нет — ContainerPort.
+	TargetPorts map[string]uint32
+	// External — тома с явным name, которые берутся как есть (external): перенятые с согласия человека.
+	External map[string]bool
+	LogOpts  map[string]string
+	// res — имя ресурса верхнего уровня («volumes.k», «networks.k») и external из первой проверки: с ними
+	// сверяется нормализованный вид. named, nets, binds — что подготовить на сервере до up (заполняет ComposeDoc).
+	res   map[string]resName
+	named []string
+	nets  []string
+	binds []hostBind
 	// hostVars — переменные приложения в environment сервиса с network_mode: host (заполняет ComposeDoc):
 	// их значения после расшифровки проверяет hostVarValues.
 	hostVars map[string]bool
 }
 
 func (s *composeSpec) project() string { return "trassa-" + shortID(s.App) }
+
+func (s *composeSpec) target(service string) uint32 {
+	if p := s.TargetPorts[service]; p != 0 {
+		return p
+	}
+	return s.ContainerPort
+}
+
+type resName struct {
+	name     string
+	external bool
+}
+
+// hostBind — папка сервера, смонтированная в контейнер (как в compose-файле; запись — с подтверждением в панели).
+type hostBind struct {
+	Path  string
+	Write bool
+}
+
+// explicitNameRe — явное name тома или сети: как у Docker. Имена trassa* заняты агентом, встроенные сети Docker — нет.
+var explicitNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
+
+func explicitNameOK(n string, network bool) bool {
+	if !explicitNameRe.MatchString(n) || strings.HasPrefix(strings.ToLower(n), "trassa") {
+		return false
+	}
+	return !network || (n != "bridge" && n != "host" && n != "none" && n != "default")
+}
+
+// hostRoots — где могут лежать папки сервера для монтирования. Системные каталоги (/etc, /root, /var/lib/docker,
+// /run с сокетом Docker, каталоги Trassa) вне их; скрытые каталоги (.ssh, .docker, .config) запрещены везде.
+var hostRoots = []string{"/opt/", "/srv/", "/mnt/", "/media/", "/data/", "/home/", "/var/www/"}
+
+var hostDenied = []string{"/opt/trassa", "/opt/containerd"}
+
+// HostPathOK — папка сервера для bind: абсолютная, очищенная, строго внутри hostRoots, без скрытых частей.
+func HostPathOK(p string) bool {
+	if !strings.HasPrefix(p, "/") || path.Clean(p) != p || !printable(p, 512) || strings.ContainsAny(p, "$:,") {
+		return false
+	}
+	in := false
+	for _, r := range hostRoots {
+		if strings.HasPrefix(p, r) && len(p) > len(r) {
+			in = true
+		}
+	}
+	for _, d := range hostDenied {
+		if p == d || strings.HasPrefix(p, d+"/") {
+			return false
+		}
+	}
+	for _, part := range strings.Split(p[1:], "/") {
+		if strings.HasPrefix(part, ".") {
+			return false
+		}
+	}
+	return in
+}
 
 type composeChecker struct {
 	s          *composeSpec
@@ -247,31 +315,62 @@ func keysIn(m map[string]any, where string, allowed ...string) error {
 	return nil
 }
 
-// emptyRes — ресурс верхнего уровня (том, сеть) без параметров; в нормализованном виде — ещё name.
-func (c *composeChecker) emptyRes(v any, where, wantName string) error {
-	if v == nil {
-		return nil
+// resource — ресурс верхнего уровня (том, сеть). В исходном документе — только name (явное имя, как в файле
+// человека) и driver по умолчанию; без name имя назначает агент (auto). В нормализованном виде name и external
+// должны совпасть с первой проверкой. Сеть с явным именем всегда external: её создаёт агент и не удаляет с
+// приложением (по ней с сервисами говорят другие стеки).
+func (c *composeChecker) resource(v any, where, auto string, network bool) (resName, error) {
+	want := resName{name: auto}
+	m := map[string]any{}
+	if v != nil {
+		var err error
+		if m, err = asMap(v, where); err != nil {
+			return want, err
+		}
 	}
-	m, err := asMap(v, where)
-	if err != nil {
-		return err
+	driver := "local"
+	if network {
+		driver = "bridge"
+	}
+	if d, ok := m["driver"]; ok && d != driver {
+		return want, forbidden("%s.driver: только %s", where, driver)
 	}
 	if !c.normalized {
-		if len(m) != 0 {
-			return forbidden("%s: параметры", where)
+		if err := keysIn(m, where, "name", "driver"); err != nil {
+			return want, err
 		}
-		return nil
+		if n, ok := m["name"]; ok {
+			s, _ := n.(string)
+			if !explicitNameOK(s, network) {
+				return want, forbidden("%s.name %v", where, n)
+			}
+			want = resName{name: s, external: network || c.s.External[s]}
+			if network {
+				c.s.nets = append(c.s.nets, s)
+			} else {
+				c.s.named = append(c.s.named, s)
+			}
+		}
+		c.s.res[where] = want
+		return want, nil
 	}
-	if err := keysIn(m, where, "name", "labels", "external"); err != nil {
-		return err
+	want, ok := c.s.res[where]
+	if !ok {
+		return want, forbidden("%s: ресурса нет в документе агента", where)
 	}
-	if n, ok := m["name"]; ok && n != wantName {
-		return forbidden("%s: имя %v", where, n)
+	if err := keysIn(m, where, "name", "labels", "external", "driver"); err != nil {
+		return want, err
 	}
-	if x, ok := m["external"]; ok && x != false {
-		return forbidden("%s: external", where)
+	if n, ok := m["name"]; ok && n != want.name {
+		return want, forbidden("%s: имя %v", where, n)
 	}
-	return nil
+	if x, ok := m["external"]; ok && x != want.external {
+		return want, forbidden("%s: external", where)
+	}
+	if want.external && m["labels"] != nil {
+		return want, forbidden("%s: метки внешнего ресурса", where)
+	}
+	return want, nil
 }
 
 // textList — строка или список строк (command, entrypoint, healthcheck.test) с переписанными подстановками.
@@ -377,7 +476,7 @@ func (c *composeChecker) serviceVolumes(v any, where string) ([]any, error) {
 	for i, it := range a {
 		w := fmt.Sprintf("%s[%d]", where, i)
 		var src, dst string
-		ro := false
+		ro, bind := false, false
 		switch x := it.(type) {
 		case string:
 			parts := strings.Split(x, ":")
@@ -385,6 +484,7 @@ func (c *composeChecker) serviceVolumes(v any, where string) ([]any, error) {
 				return nil, forbidden("%s: только том:путь[:ro]", w)
 			}
 			src, dst = parts[0], parts[1]
+			bind = strings.HasPrefix(src, "/")
 			if len(parts) == 3 {
 				if parts[2] != "ro" && parts[2] != "rw" {
 					return nil, forbidden("%s: режим", w)
@@ -392,19 +492,33 @@ func (c *composeChecker) serviceVolumes(v any, where string) ([]any, error) {
 				ro = parts[2] == "ro"
 			}
 		case map[string]any:
-			allowed := []string{"type", "source", "target", "read_only"}
+			allowed := []string{"type", "source", "target", "read_only", "bind"}
 			if c.normalized {
 				allowed = append(allowed, "volume")
 			}
 			if err := keysIn(x, w, allowed...); err != nil {
 				return nil, err
 			}
-			if x["type"] != "volume" {
-				return nil, forbidden("%s: только именованный том", w)
+			switch x["type"] {
+			case "volume":
+			case "bind":
+				bind = true
+			default:
+				return nil, forbidden("%s: только том или папка сервера", w)
 			}
 			if vol, ok := x["volume"]; ok && vol != nil {
 				if m, ok := vol.(map[string]any); !ok || len(m) != 0 {
 					return nil, forbidden("%s.volume", w)
+				}
+			}
+			if b, ok := x["bind"]; ok && b != nil {
+				// Папку создаёт агент (без перехода по ссылкам), а не Docker.
+				m, isMap := b.(map[string]any)
+				if !isMap || !bind || keysIn(m, w+".bind", "create_host_path") != nil {
+					return nil, forbidden("%s.bind", w)
+				}
+				if v, ok := m["create_host_path"]; ok && v != false {
+					return nil, forbidden("%s.bind.create_host_path", w)
 				}
 			}
 			src, _ = x["source"].(string)
@@ -419,11 +533,22 @@ func (c *composeChecker) serviceVolumes(v any, where string) ([]any, error) {
 		default:
 			return nil, forbidden("%s", w)
 		}
-		if !c.volumes[src] {
-			return nil, forbidden("%s: том %q не объявлен (bind запрещён)", w, src)
-		}
 		if !strings.HasPrefix(dst, "/") || path.Clean(dst) != dst || dst == "/" || !printable(dst, 512) || strings.Contains(dst, "$") {
 			return nil, forbidden("%s: путь в контейнере", w)
+		}
+		if bind {
+			if !HostPathOK(src) {
+				return nil, forbidden("%s: папка сервера %q вне разрешённых (/opt, /srv, /mnt, /media, /data, /home, /var/www; без скрытых)", w, src)
+			}
+			if !c.normalized {
+				c.s.binds = append(c.s.binds, hostBind{Path: src, Write: !ro})
+			}
+			out = append(out, map[string]any{"type": "bind", "source": src, "target": dst, "read_only": ro,
+				"bind": map[string]any{"create_host_path": false}})
+			continue
+		}
+		if !c.volumes[src] {
+			return nil, forbidden("%s: том %q не объявлен", w, src)
 		}
 		out = append(out, map[string]any{"type": "volume", "source": src, "target": dst, "read_only": ro})
 	}
@@ -525,18 +650,32 @@ func (c *composeChecker) deployKey(v any, where string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := keysIn(r, where+".resources", "limits"); err != nil {
+	if err := keysIn(r, where+".resources", "limits", "reservations"); err != nil {
 		return nil, err
 	}
-	if r["limits"] == nil {
-		return m, nil
+	for _, kind := range []string{"limits", "reservations"} {
+		if r[kind] == nil {
+			continue
+		}
+		allowed := []string{"cpus", "memory", "pids"}
+		if kind == "reservations" {
+			allowed = allowed[:2]
+		}
+		if err := resourceValues(r[kind], where+".resources."+kind, allowed); err != nil {
+			return nil, err
+		}
 	}
-	l, err := asMap(r["limits"], where+".resources.limits")
+	return m, nil
+}
+
+// resourceValues — limits и reservations: cpus, memory (и pids у limits) в разумных пределах.
+func resourceValues(v any, where string, allowed []string) error {
+	l, err := asMap(v, where)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := keysIn(l, where+".resources.limits", "cpus", "memory", "pids"); err != nil {
-		return nil, err
+	if err := keysIn(l, where, allowed...); err != nil {
+		return err
 	}
 	for k, x := range l {
 		s := ""
@@ -546,7 +685,7 @@ func (c *composeChecker) deployKey(v any, where string) (any, error) {
 		case json.Number:
 			s = y.String()
 		default:
-			return nil, forbidden("%s.resources.limits.%s", where, k)
+			return forbidden("%s.%s", where, k)
 		}
 		ok := false
 		switch k {
@@ -560,10 +699,10 @@ func (c *composeChecker) deployKey(v any, where string) (any, error) {
 			ok = err == nil && n > 0 && n <= 1<<20
 		}
 		if !ok {
-			return nil, forbidden("%s.resources.limits.%s", where, k)
+			return forbidden("%s.%s", where, k)
 		}
 	}
-	return m, nil
+	return nil
 }
 
 func (c *composeChecker) serviceNetworks(v any, where string) (any, error) {
@@ -623,7 +762,7 @@ func (c *composeChecker) ports(name string, v any, where string) error {
 		return err
 	}
 	pub := fmt.Sprint(m["published"])
-	if m["host_ip"] != "127.0.0.1" || pub != strconv.Itoa(want) || fmt.Sprint(m["target"]) != strconv.Itoa(int(c.s.ContainerPort)) {
+	if m["host_ip"] != "127.0.0.1" || pub != strconv.Itoa(want) || fmt.Sprint(m["target"]) != strconv.Itoa(int(c.s.target(name))) {
 		return forbidden("%s: порт не 127.0.0.1:%d", where, want)
 	}
 	if p, ok := m["protocol"]; ok && p != "tcp" {
@@ -822,6 +961,11 @@ func (c *composeChecker) service(name string, v any) (map[string]any, error) {
 			res = s
 		case "command", "entrypoint":
 			res, err = c.textList(val, w)
+		case "init":
+			if _, ok := val.(bool); !ok {
+				return nil, forbidden("%s", w)
+			}
+			res = val
 		case "environment":
 			res, err = c.stringMap(val, w, envNameRe, true)
 		case "labels":
@@ -938,6 +1082,9 @@ func (c *composeChecker) check(doc any) (map[string]any, error) {
 		return nil, forbidden("name %v", n)
 	}
 	c.volumes, c.networks, c.services = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	if !c.normalized {
+		c.s.res, c.s.named, c.s.nets, c.s.binds = map[string]resName{}, nil, nil, nil
+	}
 	outVolumes, outNetworks := map[string]any{}, map[string]any{}
 	if top["volumes"] != nil {
 		vm, err := asMap(top["volumes"], "volumes")
@@ -948,12 +1095,16 @@ func (c *composeChecker) check(doc any) (map[string]any, error) {
 			if !volumeRe.MatchString(k) {
 				return nil, forbidden("volumes.%s", k)
 			}
-			want := volumeName(c.s.App, k)
-			if err := c.emptyRes(v, "volumes."+k, want); err != nil {
+			r, err := c.resource(v, "volumes."+k, volumeName(c.s.App, k), false)
+			if err != nil {
 				return nil, err
 			}
 			c.volumes[k] = true
-			outVolumes[k] = map[string]any{"name": want, "labels": map[string]any{LabelApp: c.s.App}}
+			if r.external {
+				outVolumes[k] = map[string]any{"name": r.name, "external": true}
+			} else {
+				outVolumes[k] = map[string]any{"name": r.name, "labels": map[string]any{LabelApp: c.s.App}}
+			}
 		}
 	}
 	if top["networks"] != nil {
@@ -965,13 +1116,18 @@ func (c *composeChecker) check(doc any) (map[string]any, error) {
 			if !volumeRe.MatchString(k) {
 				return nil, forbidden("networks.%s", k)
 			}
-			if err := c.emptyRes(v, "networks."+k, c.s.project()+"_"+k); err != nil {
+			r, err := c.resource(v, "networks."+k, c.s.project()+"_"+k, true)
+			if err != nil {
 				return nil, err
 			}
 			if k != "default" {
 				c.networks[k] = true
 			}
-			outNetworks[k] = map[string]any{}
+			if r.external {
+				outNetworks[k] = map[string]any{"name": r.name, "external": true}
+			} else {
+				outNetworks[k] = map[string]any{}
+			}
 		}
 	}
 	sm, err := asMap(top["services"], "services")
@@ -1017,7 +1173,7 @@ func (c *composeChecker) check(doc any) (map[string]any, error) {
 		}
 		if p, ok := c.s.Ports[name]; ok {
 			svc["ports"] = []any{map[string]any{"host_ip": "127.0.0.1", "published": strconv.Itoa(p),
-				"target": c.s.ContainerPort, "protocol": "tcp"}}
+				"target": c.s.target(name), "protocol": "tcp"}}
 		}
 		outServices[name] = svc
 	}

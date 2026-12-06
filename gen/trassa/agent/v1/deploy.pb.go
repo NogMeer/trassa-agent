@@ -749,7 +749,9 @@ type ProxyRoute struct {
 	// Для COMPOSE — имя сервиса; пусто — единственный контейнер.
 	Service string `protobuf:"bytes,3,opt,name=service,proto3" json:"service,omitempty"`
 	// Вместо проксирования.
-	RedirectTo    string `protobuf:"bytes,4,opt,name=redirect_to,json=redirectTo,proto3" json:"redirect_to,omitempty"`
+	RedirectTo string `protobuf:"bytes,4,opt,name=redirect_to,json=redirectTo,proto3" json:"redirect_to,omitempty"`
+	// Для COMPOSE: порт сервиса в контейнере (deploy.compose.v2); 0 — container_port релиза.
+	Port          uint32 `protobuf:"varint,5,opt,name=port,proto3" json:"port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -810,6 +812,13 @@ func (x *ProxyRoute) GetRedirectTo() string {
 		return x.RedirectTo
 	}
 	return ""
+}
+
+func (x *ProxyRoute) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
 }
 
 // docker.ensure: Docker не ниже 28.0.0 (иначе DOCKER_TOO_OLD); чужой Docker не переустанавливается.
@@ -1027,7 +1036,9 @@ type DeployBuildParams struct {
 	// Исполнение ограничено им, а не not_after_ms.
 	DeadlineMs int64 `protobuf:"varint,11,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
 	// Для BUILD_KIND_RAILPACK.
-	Railpack      *DeployTool `protobuf:"bytes,12,opt,name=railpack,proto3" json:"railpack,omitempty"`
+	Railpack *DeployTool `protobuf:"bytes,12,opt,name=railpack,proto3" json:"railpack,omitempty"`
+	// Стадия многоэтапного Dockerfile (build.target compose; deploy.compose.v2); пусто — последняя.
+	Target        string `protobuf:"bytes,13,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1146,6 +1157,13 @@ func (x *DeployBuildParams) GetRailpack() *DeployTool {
 	return nil
 }
 
+func (x *DeployBuildParams) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
 type DeployReleaseParams struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	AppId     string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
@@ -1173,7 +1191,10 @@ type DeployReleaseParams struct {
 	DrainSeconds uint32        `protobuf:"varint,17,opt,name=drain_seconds,json=drainSeconds,proto3" json:"drain_seconds,omitempty"`
 	DeadlineMs   int64         `protobuf:"varint,18,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
 	// Образы релизов, которые нельзя удалять (точки отката).
-	KeepImages    []string `protobuf:"bytes,19,rep,name=keep_images,json=keepImages,proto3" json:"keep_images,omitempty"`
+	KeepImages []string `protobuf:"bytes,19,rep,name=keep_images,json=keepImages,proto3" json:"keep_images,omitempty"`
+	// COMPOSE (deploy.compose.v2): тома с явным name, которые уже есть на сервере не от Trassa и которые человек
+	// разрешил перенять вместе с данными. Чужие контейнеры с этими томами останавливаются перед up.
+	AdoptVolumes  []string `protobuf:"bytes,20,rep,name=adopt_volumes,json=adoptVolumes,proto3" json:"adopt_volumes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1341,6 +1362,76 @@ func (x *DeployReleaseParams) GetKeepImages() []string {
 	return nil
 }
 
+func (x *DeployReleaseParams) GetAdoptVolumes() []string {
+	if x != nil {
+		return x.AdoptVolumes
+	}
+	return nil
+}
+
+// Том с явным name, который уже есть на сервере и не создан Trassa: перенять его можно только с согласия человека.
+type ExistingVolume struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// -1 — размер неизвестен.
+	SizeBytes int64 `protobuf:"varint,2,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	// Имена контейнеров не этого приложения, которые его используют (будут остановлены при перенимании).
+	Containers    []string `protobuf:"bytes,3,rep,name=containers,proto3" json:"containers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExistingVolume) Reset() {
+	*x = ExistingVolume{}
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExistingVolume) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExistingVolume) ProtoMessage() {}
+
+func (x *ExistingVolume) ProtoReflect() protoreflect.Message {
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExistingVolume.ProtoReflect.Descriptor instead.
+func (*ExistingVolume) Descriptor() ([]byte, []int) {
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ExistingVolume) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ExistingVolume) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *ExistingVolume) GetContainers() []string {
+	if x != nil {
+		return x.Containers
+	}
+	return nil
+}
+
 type DeployRollbackParams struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Целевой image_ref — в release.image_ref.
@@ -1352,7 +1443,7 @@ type DeployRollbackParams struct {
 
 func (x *DeployRollbackParams) Reset() {
 	*x = DeployRollbackParams{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[12]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1364,7 +1455,7 @@ func (x *DeployRollbackParams) String() string {
 func (*DeployRollbackParams) ProtoMessage() {}
 
 func (x *DeployRollbackParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[12]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1377,7 +1468,7 @@ func (x *DeployRollbackParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployRollbackParams.ProtoReflect.Descriptor instead.
 func (*DeployRollbackParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{12}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DeployRollbackParams) GetRelease() *DeployReleaseParams {
@@ -1405,7 +1496,7 @@ type DeployControlParams struct {
 
 func (x *DeployControlParams) Reset() {
 	*x = DeployControlParams{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[13]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1417,7 +1508,7 @@ func (x *DeployControlParams) String() string {
 func (*DeployControlParams) ProtoMessage() {}
 
 func (x *DeployControlParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[13]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1430,7 +1521,7 @@ func (x *DeployControlParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployControlParams.ProtoReflect.Descriptor instead.
 func (*DeployControlParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{13}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DeployControlParams) GetAppId() string {
@@ -1465,7 +1556,7 @@ type DeployRemoveParams struct {
 
 func (x *DeployRemoveParams) Reset() {
 	*x = DeployRemoveParams{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[14]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1477,7 +1568,7 @@ func (x *DeployRemoveParams) String() string {
 func (*DeployRemoveParams) ProtoMessage() {}
 
 func (x *DeployRemoveParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[14]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1490,7 +1581,7 @@ func (x *DeployRemoveParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployRemoveParams.ProtoReflect.Descriptor instead.
 func (*DeployRemoveParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{14}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DeployRemoveParams) GetAppId() string {
@@ -1517,7 +1608,7 @@ type DeployInspectParams struct {
 
 func (x *DeployInspectParams) Reset() {
 	*x = DeployInspectParams{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[15]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1529,7 +1620,7 @@ func (x *DeployInspectParams) String() string {
 func (*DeployInspectParams) ProtoMessage() {}
 
 func (x *DeployInspectParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[15]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1542,7 +1633,7 @@ func (x *DeployInspectParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployInspectParams.ProtoReflect.Descriptor instead.
 func (*DeployInspectParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{15}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeployInspectParams) GetAppId() string {
@@ -1562,7 +1653,7 @@ type DeployImagesPruneParams struct {
 
 func (x *DeployImagesPruneParams) Reset() {
 	*x = DeployImagesPruneParams{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[16]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1574,7 +1665,7 @@ func (x *DeployImagesPruneParams) String() string {
 func (*DeployImagesPruneParams) ProtoMessage() {}
 
 func (x *DeployImagesPruneParams) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[16]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1587,7 +1678,7 @@ func (x *DeployImagesPruneParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployImagesPruneParams.ProtoReflect.Descriptor instead.
 func (*DeployImagesPruneParams) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{16}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeployImagesPruneParams) GetAppId() string {
@@ -1620,7 +1711,7 @@ type DeployProgress struct {
 
 func (x *DeployProgress) Reset() {
 	*x = DeployProgress{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[17]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1632,7 +1723,7 @@ func (x *DeployProgress) String() string {
 func (*DeployProgress) ProtoMessage() {}
 
 func (x *DeployProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[17]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1645,7 +1736,7 @@ func (x *DeployProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployProgress.ProtoReflect.Descriptor instead.
 func (*DeployProgress) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{17}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeployProgress) GetReleaseId() string {
@@ -1698,7 +1789,7 @@ type DockerEnsureResult struct {
 
 func (x *DockerEnsureResult) Reset() {
 	*x = DockerEnsureResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[18]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1710,7 +1801,7 @@ func (x *DockerEnsureResult) String() string {
 func (*DockerEnsureResult) ProtoMessage() {}
 
 func (x *DockerEnsureResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[18]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1723,7 +1814,7 @@ func (x *DockerEnsureResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DockerEnsureResult.ProtoReflect.Descriptor instead.
 func (*DockerEnsureResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{18}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DockerEnsureResult) GetDockerVersion() string {
@@ -1787,7 +1878,7 @@ type ProxyEnsureResult struct {
 
 func (x *ProxyEnsureResult) Reset() {
 	*x = ProxyEnsureResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[19]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1799,7 +1890,7 @@ func (x *ProxyEnsureResult) String() string {
 func (*ProxyEnsureResult) ProtoMessage() {}
 
 func (x *ProxyEnsureResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[19]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1812,7 +1903,7 @@ func (x *ProxyEnsureResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProxyEnsureResult.ProtoReflect.Descriptor instead.
 func (*ProxyEnsureResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{19}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ProxyEnsureResult) GetVersion() string {
@@ -1854,7 +1945,7 @@ type RouteCheck struct {
 
 func (x *RouteCheck) Reset() {
 	*x = RouteCheck{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[20]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1866,7 +1957,7 @@ func (x *RouteCheck) String() string {
 func (*RouteCheck) ProtoMessage() {}
 
 func (x *RouteCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[20]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1879,7 +1970,7 @@ func (x *RouteCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteCheck.ProtoReflect.Descriptor instead.
 func (*RouteCheck) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{20}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RouteCheck) GetHost() string {
@@ -1916,7 +2007,7 @@ type CertStatus struct {
 
 func (x *CertStatus) Reset() {
 	*x = CertStatus{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[21]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1928,7 +2019,7 @@ func (x *CertStatus) String() string {
 func (*CertStatus) ProtoMessage() {}
 
 func (x *CertStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[21]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1941,7 +2032,7 @@ func (x *CertStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertStatus.ProtoReflect.Descriptor instead.
 func (*CertStatus) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{21}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CertStatus) GetHost() string {
@@ -1990,7 +2081,7 @@ type ProxyRouteApplyResult struct {
 
 func (x *ProxyRouteApplyResult) Reset() {
 	*x = ProxyRouteApplyResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[22]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2002,7 +2093,7 @@ func (x *ProxyRouteApplyResult) String() string {
 func (*ProxyRouteApplyResult) ProtoMessage() {}
 
 func (x *ProxyRouteApplyResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[22]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2015,7 +2106,7 @@ func (x *ProxyRouteApplyResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProxyRouteApplyResult.ProtoReflect.Descriptor instead.
 func (*ProxyRouteApplyResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{22}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ProxyRouteApplyResult) GetRoutesHash() string {
@@ -2053,7 +2144,7 @@ type DeployBuildResult struct {
 
 func (x *DeployBuildResult) Reset() {
 	*x = DeployBuildResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[23]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2065,7 +2156,7 @@ func (x *DeployBuildResult) String() string {
 func (*DeployBuildResult) ProtoMessage() {}
 
 func (x *DeployBuildResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[23]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2078,7 +2169,7 @@ func (x *DeployBuildResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployBuildResult.ProtoReflect.Descriptor instead.
 func (*DeployBuildResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{23}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeployBuildResult) GetImageRef() string {
@@ -2133,15 +2224,17 @@ type DeployReleaseResult struct {
 	HealthAttempts    uint32                 `protobuf:"varint,5,opt,name=health_attempts,json=healthAttempts,proto3" json:"health_attempts,omitempty"`
 	FailedStep        DeployStep             `protobuf:"varint,6,opt,name=failed_step,json=failedStep,proto3,enum=trassa.agent.v1.DeployStep" json:"failed_step,omitempty"`
 	// До 100 строк, секреты вычищены.
-	LogTail       string `protobuf:"bytes,7,opt,name=log_tail,json=logTail,proto3" json:"log_tail,omitempty"`
-	RoutesHash    string `protobuf:"bytes,8,opt,name=routes_hash,json=routesHash,proto3" json:"routes_hash,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LogTail    string `protobuf:"bytes,7,opt,name=log_tail,json=logTail,proto3" json:"log_tail,omitempty"`
+	RoutesHash string `protobuf:"bytes,8,opt,name=routes_hash,json=routesHash,proto3" json:"routes_hash,omitempty"`
+	// DEPLOY_VOLUME_EXISTS: какие тома нужно разрешить перенять (adopt_volumes).
+	ExistingVolumes []*ExistingVolume `protobuf:"bytes,9,rep,name=existing_volumes,json=existingVolumes,proto3" json:"existing_volumes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DeployReleaseResult) Reset() {
 	*x = DeployReleaseResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[24]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2153,7 +2246,7 @@ func (x *DeployReleaseResult) String() string {
 func (*DeployReleaseResult) ProtoMessage() {}
 
 func (x *DeployReleaseResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[24]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2166,7 +2259,7 @@ func (x *DeployReleaseResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployReleaseResult.ProtoReflect.Descriptor instead.
 func (*DeployReleaseResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{24}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeployReleaseResult) GetContainerIds() []string {
@@ -2225,6 +2318,13 @@ func (x *DeployReleaseResult) GetRoutesHash() string {
 	return ""
 }
 
+func (x *DeployReleaseResult) GetExistingVolumes() []*ExistingVolume {
+	if x != nil {
+		return x.ExistingVolumes
+	}
+	return nil
+}
+
 type AppContainer struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2241,7 +2341,7 @@ type AppContainer struct {
 
 func (x *AppContainer) Reset() {
 	*x = AppContainer{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[25]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +2353,7 @@ func (x *AppContainer) String() string {
 func (*AppContainer) ProtoMessage() {}
 
 func (x *AppContainer) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[25]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +2366,7 @@ func (x *AppContainer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppContainer.ProtoReflect.Descriptor instead.
 func (*AppContainer) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{25}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AppContainer) GetId() string {
@@ -2342,7 +2442,7 @@ type AppRuntime struct {
 
 func (x *AppRuntime) Reset() {
 	*x = AppRuntime{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[26]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2354,7 +2454,7 @@ func (x *AppRuntime) String() string {
 func (*AppRuntime) ProtoMessage() {}
 
 func (x *AppRuntime) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[26]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2367,7 +2467,7 @@ func (x *AppRuntime) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppRuntime.ProtoReflect.Descriptor instead.
 func (*AppRuntime) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{26}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AppRuntime) GetAppId() string {
@@ -2441,7 +2541,7 @@ type DeployInspectResult struct {
 
 func (x *DeployInspectResult) Reset() {
 	*x = DeployInspectResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[27]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2453,7 +2553,7 @@ func (x *DeployInspectResult) String() string {
 func (*DeployInspectResult) ProtoMessage() {}
 
 func (x *DeployInspectResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[27]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2466,7 +2566,7 @@ func (x *DeployInspectResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployInspectResult.ProtoReflect.Descriptor instead.
 func (*DeployInspectResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{27}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DeployInspectResult) GetApps() []*AppRuntime {
@@ -2523,7 +2623,7 @@ type DeployRemoveResult struct {
 
 func (x *DeployRemoveResult) Reset() {
 	*x = DeployRemoveResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[28]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2535,7 +2635,7 @@ func (x *DeployRemoveResult) String() string {
 func (*DeployRemoveResult) ProtoMessage() {}
 
 func (x *DeployRemoveResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[28]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2548,7 +2648,7 @@ func (x *DeployRemoveResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployRemoveResult.ProtoReflect.Descriptor instead.
 func (*DeployRemoveResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{28}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DeployRemoveResult) GetRemovedContainers() uint32 {
@@ -2589,7 +2689,7 @@ type DeployImagesPruneResult struct {
 
 func (x *DeployImagesPruneResult) Reset() {
 	*x = DeployImagesPruneResult{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[29]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2601,7 +2701,7 @@ func (x *DeployImagesPruneResult) String() string {
 func (*DeployImagesPruneResult) ProtoMessage() {}
 
 func (x *DeployImagesPruneResult) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[29]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2614,7 +2714,7 @@ func (x *DeployImagesPruneResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployImagesPruneResult.ProtoReflect.Descriptor instead.
 func (*DeployImagesPruneResult) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{29}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *DeployImagesPruneResult) GetRemoved() []string {
@@ -2647,7 +2747,7 @@ type SignedCancel struct {
 
 func (x *SignedCancel) Reset() {
 	*x = SignedCancel{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[30]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2659,7 +2759,7 @@ func (x *SignedCancel) String() string {
 func (*SignedCancel) ProtoMessage() {}
 
 func (x *SignedCancel) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[30]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2672,7 +2772,7 @@ func (x *SignedCancel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignedCancel.ProtoReflect.Descriptor instead.
 func (*SignedCancel) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{30}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SignedCancel) GetBody() []byte {
@@ -2708,7 +2808,7 @@ type CancelBody struct {
 
 func (x *CancelBody) Reset() {
 	*x = CancelBody{}
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[31]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2720,7 +2820,7 @@ func (x *CancelBody) String() string {
 func (*CancelBody) ProtoMessage() {}
 
 func (x *CancelBody) ProtoReflect() protoreflect.Message {
-	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[31]
+	mi := &file_trassa_agent_v1_deploy_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2733,7 +2833,7 @@ func (x *CancelBody) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelBody.ProtoReflect.Descriptor instead.
 func (*CancelBody) Descriptor() ([]byte, []int) {
-	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{31}
+	return file_trassa_agent_v1_deploy_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CancelBody) GetOperationId() string {
@@ -2800,14 +2900,15 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"\tAppVolume\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"mount_path\x18\x02 \x01(\tR\tmountPath\"t\n" +
+	"mount_path\x18\x02 \x01(\tR\tmountPath\"\x88\x01\n" +
 	"\n" +
 	"ProxyRoute\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x14\n" +
 	"\x05hosts\x18\x02 \x03(\tR\x05hosts\x12\x18\n" +
 	"\aservice\x18\x03 \x01(\tR\aservice\x12\x1f\n" +
 	"\vredirect_to\x18\x04 \x01(\tR\n" +
-	"redirectTo\"\xd1\x01\n" +
+	"redirectTo\x12\x12\n" +
+	"\x04port\x18\x05 \x01(\rR\x04port\"\xd1\x01\n" +
 	"\x12DockerEnsureParams\x12%\n" +
 	"\x0edocker_version\x18\x01 \x01(\tR\rdockerVersion\x12 \n" +
 	"\flog_max_size\x18\x02 \x01(\tR\n" +
@@ -2822,7 +2923,7 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"\facme_staging\x18\x03 \x01(\bR\vacmeStaging\"i\n" +
 	"\x15ProxyRouteApplyParams\x123\n" +
 	"\x06routes\x18\x01 \x03(\v2\x1b.trassa.agent.v1.ProxyRouteR\x06routes\x12\x1b\n" +
-	"\tbase_hash\x18\x02 \x01(\tR\bbaseHash\"\x85\x06\n" +
+	"\tbase_hash\x18\x02 \x01(\tR\bbaseHash\"\x9d\x06\n" +
 	"\x11DeployBuildParams\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1d\n" +
 	"\n" +
@@ -2841,13 +2942,14 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	" \x01(\tR\timageRepo\x12\x1f\n" +
 	"\vdeadline_ms\x18\v \x01(\x03R\n" +
 	"deadlineMs\x127\n" +
-	"\brailpack\x18\f \x01(\v2\x1b.trassa.agent.v1.DeployToolR\brailpack\x1a^\n" +
+	"\brailpack\x18\f \x01(\v2\x1b.trassa.agent.v1.DeployToolR\brailpack\x12\x16\n" +
+	"\x06target\x18\r \x01(\tR\x06target\x1a^\n" +
 	"\x11BuildSecretsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
 	"\x05value\x18\x02 \x01(\v2\x1d.trassa.agent.v1.SealedSecretR\x05value:\x028\x01\x1a<\n" +
 	"\x0eBuildArgsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xaa\b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\b\n" +
 	"\x13DeployReleaseParams\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1d\n" +
 	"\n" +
@@ -2871,13 +2973,21 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"\vdeadline_ms\x18\x12 \x01(\x03R\n" +
 	"deadlineMs\x12\x1f\n" +
 	"\vkeep_images\x18\x13 \x03(\tR\n" +
-	"keepImages\x1aU\n" +
+	"keepImages\x12#\n" +
+	"\radopt_volumes\x18\x14 \x03(\tR\fadoptVolumes\x1aU\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
 	"\x05value\x18\x02 \x01(\v2\x1d.trassa.agent.v1.SealedSecretR\x05value:\x028\x01\x1a;\n" +
 	"\rEnvPlainEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x82\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"c\n" +
+	"\x0eExistingVolume\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x02 \x01(\x03R\tsizeBytes\x12\x1e\n" +
+	"\n" +
+	"containers\x18\x03 \x03(\tR\n" +
+	"containers\"\x82\x01\n" +
 	"\x14DeployRollbackParams\x12>\n" +
 	"\arelease\x18\x01 \x01(\v2$.trassa.agent.v1.DeployReleaseParamsR\arelease\x12*\n" +
 	"\x11target_release_id\x18\x02 \x01(\tR\x0ftargetReleaseId\"\x85\x01\n" +
@@ -2945,7 +3055,7 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"size_bytes\x18\x03 \x01(\x04R\tsizeBytes\x12\x16\n" +
 	"\x06pushed\x18\x04 \x01(\bR\x06pushed\x12!\n" +
 	"\fduration_sec\x18\x05 \x01(\rR\vdurationSec\x12\x10\n" +
-	"\x03oom\x18\x06 \x01(\bR\x03oom\"\xc7\x02\n" +
+	"\x03oom\x18\x06 \x01(\bR\x03oom\"\x93\x03\n" +
 	"\x13DeployReleaseResult\x12#\n" +
 	"\rcontainer_ids\x18\x01 \x03(\tR\fcontainerIds\x12\x1b\n" +
 	"\thost_port\x18\x02 \x01(\rR\bhostPort\x12\x1b\n" +
@@ -2956,7 +3066,8 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"failedStep\x12\x19\n" +
 	"\blog_tail\x18\a \x01(\tR\alogTail\x12\x1f\n" +
 	"\vroutes_hash\x18\b \x01(\tR\n" +
-	"routesHash\"\xda\x01\n" +
+	"routesHash\x12J\n" +
+	"\x10existing_volumes\x18\t \x03(\v2\x1f.trassa.agent.v1.ExistingVolumeR\x0fexistingVolumes\"\xda\x01\n" +
 	"\fAppContainer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -3059,7 +3170,7 @@ func file_trassa_agent_v1_deploy_proto_rawDescGZIP() []byte {
 }
 
 var file_trassa_agent_v1_deploy_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_trassa_agent_v1_deploy_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_trassa_agent_v1_deploy_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_trassa_agent_v1_deploy_proto_goTypes = []any{
 	(BuildKind)(0),                  // 0: trassa.agent.v1.BuildKind
 	(ReleaseKind)(0),                // 1: trassa.agent.v1.ReleaseKind
@@ -3079,48 +3190,49 @@ var file_trassa_agent_v1_deploy_proto_goTypes = []any{
 	(*ProxyRouteApplyParams)(nil),   // 15: trassa.agent.v1.ProxyRouteApplyParams
 	(*DeployBuildParams)(nil),       // 16: trassa.agent.v1.DeployBuildParams
 	(*DeployReleaseParams)(nil),     // 17: trassa.agent.v1.DeployReleaseParams
-	(*DeployRollbackParams)(nil),    // 18: trassa.agent.v1.DeployRollbackParams
-	(*DeployControlParams)(nil),     // 19: trassa.agent.v1.DeployControlParams
-	(*DeployRemoveParams)(nil),      // 20: trassa.agent.v1.DeployRemoveParams
-	(*DeployInspectParams)(nil),     // 21: trassa.agent.v1.DeployInspectParams
-	(*DeployImagesPruneParams)(nil), // 22: trassa.agent.v1.DeployImagesPruneParams
-	(*DeployProgress)(nil),          // 23: trassa.agent.v1.DeployProgress
-	(*DockerEnsureResult)(nil),      // 24: trassa.agent.v1.DockerEnsureResult
-	(*ProxyEnsureResult)(nil),       // 25: trassa.agent.v1.ProxyEnsureResult
-	(*RouteCheck)(nil),              // 26: trassa.agent.v1.RouteCheck
-	(*CertStatus)(nil),              // 27: trassa.agent.v1.CertStatus
-	(*ProxyRouteApplyResult)(nil),   // 28: trassa.agent.v1.ProxyRouteApplyResult
-	(*DeployBuildResult)(nil),       // 29: trassa.agent.v1.DeployBuildResult
-	(*DeployReleaseResult)(nil),     // 30: trassa.agent.v1.DeployReleaseResult
-	(*AppContainer)(nil),            // 31: trassa.agent.v1.AppContainer
-	(*AppRuntime)(nil),              // 32: trassa.agent.v1.AppRuntime
-	(*DeployInspectResult)(nil),     // 33: trassa.agent.v1.DeployInspectResult
-	(*DeployRemoveResult)(nil),      // 34: trassa.agent.v1.DeployRemoveResult
-	(*DeployImagesPruneResult)(nil), // 35: trassa.agent.v1.DeployImagesPruneResult
-	(*SignedCancel)(nil),            // 36: trassa.agent.v1.SignedCancel
-	(*CancelBody)(nil),              // 37: trassa.agent.v1.CancelBody
-	nil,                             // 38: trassa.agent.v1.DeployBuildParams.BuildSecretsEntry
-	nil,                             // 39: trassa.agent.v1.DeployBuildParams.BuildArgsEntry
-	nil,                             // 40: trassa.agent.v1.DeployReleaseParams.EnvEntry
-	nil,                             // 41: trassa.agent.v1.DeployReleaseParams.EnvPlainEntry
-	(*SealedSecret)(nil),            // 42: trassa.agent.v1.SealedSecret
+	(*ExistingVolume)(nil),          // 18: trassa.agent.v1.ExistingVolume
+	(*DeployRollbackParams)(nil),    // 19: trassa.agent.v1.DeployRollbackParams
+	(*DeployControlParams)(nil),     // 20: trassa.agent.v1.DeployControlParams
+	(*DeployRemoveParams)(nil),      // 21: trassa.agent.v1.DeployRemoveParams
+	(*DeployInspectParams)(nil),     // 22: trassa.agent.v1.DeployInspectParams
+	(*DeployImagesPruneParams)(nil), // 23: trassa.agent.v1.DeployImagesPruneParams
+	(*DeployProgress)(nil),          // 24: trassa.agent.v1.DeployProgress
+	(*DockerEnsureResult)(nil),      // 25: trassa.agent.v1.DockerEnsureResult
+	(*ProxyEnsureResult)(nil),       // 26: trassa.agent.v1.ProxyEnsureResult
+	(*RouteCheck)(nil),              // 27: trassa.agent.v1.RouteCheck
+	(*CertStatus)(nil),              // 28: trassa.agent.v1.CertStatus
+	(*ProxyRouteApplyResult)(nil),   // 29: trassa.agent.v1.ProxyRouteApplyResult
+	(*DeployBuildResult)(nil),       // 30: trassa.agent.v1.DeployBuildResult
+	(*DeployReleaseResult)(nil),     // 31: trassa.agent.v1.DeployReleaseResult
+	(*AppContainer)(nil),            // 32: trassa.agent.v1.AppContainer
+	(*AppRuntime)(nil),              // 33: trassa.agent.v1.AppRuntime
+	(*DeployInspectResult)(nil),     // 34: trassa.agent.v1.DeployInspectResult
+	(*DeployRemoveResult)(nil),      // 35: trassa.agent.v1.DeployRemoveResult
+	(*DeployImagesPruneResult)(nil), // 36: trassa.agent.v1.DeployImagesPruneResult
+	(*SignedCancel)(nil),            // 37: trassa.agent.v1.SignedCancel
+	(*CancelBody)(nil),              // 38: trassa.agent.v1.CancelBody
+	nil,                             // 39: trassa.agent.v1.DeployBuildParams.BuildSecretsEntry
+	nil,                             // 40: trassa.agent.v1.DeployBuildParams.BuildArgsEntry
+	nil,                             // 41: trassa.agent.v1.DeployReleaseParams.EnvEntry
+	nil,                             // 42: trassa.agent.v1.DeployReleaseParams.EnvPlainEntry
+	(*SealedSecret)(nil),            // 43: trassa.agent.v1.SealedSecret
 }
 var file_trassa_agent_v1_deploy_proto_depIdxs = []int32{
-	42, // 0: trassa.agent.v1.RegistryAuth.password:type_name -> trassa.agent.v1.SealedSecret
-	42, // 1: trassa.agent.v1.GitSource.token:type_name -> trassa.agent.v1.SealedSecret
+	43, // 0: trassa.agent.v1.RegistryAuth.password:type_name -> trassa.agent.v1.SealedSecret
+	43, // 1: trassa.agent.v1.GitSource.token:type_name -> trassa.agent.v1.SealedSecret
 	6,  // 2: trassa.agent.v1.DockerEnsureParams.plugins:type_name -> trassa.agent.v1.DeployTool
 	6,  // 3: trassa.agent.v1.ProxyEnsureParams.caddy:type_name -> trassa.agent.v1.DeployTool
 	12, // 4: trassa.agent.v1.ProxyRouteApplyParams.routes:type_name -> trassa.agent.v1.ProxyRoute
 	8,  // 5: trassa.agent.v1.DeployBuildParams.source:type_name -> trassa.agent.v1.GitSource
 	0,  // 6: trassa.agent.v1.DeployBuildParams.build_kind:type_name -> trassa.agent.v1.BuildKind
-	38, // 7: trassa.agent.v1.DeployBuildParams.build_secrets:type_name -> trassa.agent.v1.DeployBuildParams.BuildSecretsEntry
-	39, // 8: trassa.agent.v1.DeployBuildParams.build_args:type_name -> trassa.agent.v1.DeployBuildParams.BuildArgsEntry
+	39, // 7: trassa.agent.v1.DeployBuildParams.build_secrets:type_name -> trassa.agent.v1.DeployBuildParams.BuildSecretsEntry
+	40, // 8: trassa.agent.v1.DeployBuildParams.build_args:type_name -> trassa.agent.v1.DeployBuildParams.BuildArgsEntry
 	7,  // 9: trassa.agent.v1.DeployBuildParams.push_to:type_name -> trassa.agent.v1.RegistryAuth
 	6,  // 10: trassa.agent.v1.DeployBuildParams.railpack:type_name -> trassa.agent.v1.DeployTool
 	1,  // 11: trassa.agent.v1.DeployReleaseParams.kind:type_name -> trassa.agent.v1.ReleaseKind
 	7,  // 12: trassa.agent.v1.DeployReleaseParams.pull_from:type_name -> trassa.agent.v1.RegistryAuth
-	40, // 13: trassa.agent.v1.DeployReleaseParams.env:type_name -> trassa.agent.v1.DeployReleaseParams.EnvEntry
-	41, // 14: trassa.agent.v1.DeployReleaseParams.env_plain:type_name -> trassa.agent.v1.DeployReleaseParams.EnvPlainEntry
+	41, // 13: trassa.agent.v1.DeployReleaseParams.env:type_name -> trassa.agent.v1.DeployReleaseParams.EnvEntry
+	42, // 14: trassa.agent.v1.DeployReleaseParams.env_plain:type_name -> trassa.agent.v1.DeployReleaseParams.EnvPlainEntry
 	9,  // 15: trassa.agent.v1.DeployReleaseParams.healthcheck:type_name -> trassa.agent.v1.HealthCheck
 	2,  // 16: trassa.agent.v1.DeployReleaseParams.strategy:type_name -> trassa.agent.v1.ReleaseStrategy
 	10, // 17: trassa.agent.v1.DeployReleaseParams.limits:type_name -> trassa.agent.v1.ContainerLimits
@@ -3130,19 +3242,20 @@ var file_trassa_agent_v1_deploy_proto_depIdxs = []int32{
 	3,  // 21: trassa.agent.v1.DeployControlParams.action:type_name -> trassa.agent.v1.ControlAction
 	4,  // 22: trassa.agent.v1.DeployProgress.step:type_name -> trassa.agent.v1.DeployStep
 	5,  // 23: trassa.agent.v1.CertStatus.state:type_name -> trassa.agent.v1.CertState
-	26, // 24: trassa.agent.v1.ProxyRouteApplyResult.checks:type_name -> trassa.agent.v1.RouteCheck
-	27, // 25: trassa.agent.v1.ProxyRouteApplyResult.certs:type_name -> trassa.agent.v1.CertStatus
+	27, // 24: trassa.agent.v1.ProxyRouteApplyResult.checks:type_name -> trassa.agent.v1.RouteCheck
+	28, // 25: trassa.agent.v1.ProxyRouteApplyResult.certs:type_name -> trassa.agent.v1.CertStatus
 	4,  // 26: trassa.agent.v1.DeployReleaseResult.failed_step:type_name -> trassa.agent.v1.DeployStep
-	31, // 27: trassa.agent.v1.AppRuntime.containers:type_name -> trassa.agent.v1.AppContainer
-	32, // 28: trassa.agent.v1.DeployInspectResult.apps:type_name -> trassa.agent.v1.AppRuntime
-	27, // 29: trassa.agent.v1.DeployInspectResult.certs:type_name -> trassa.agent.v1.CertStatus
-	42, // 30: trassa.agent.v1.DeployBuildParams.BuildSecretsEntry.value:type_name -> trassa.agent.v1.SealedSecret
-	42, // 31: trassa.agent.v1.DeployReleaseParams.EnvEntry.value:type_name -> trassa.agent.v1.SealedSecret
-	32, // [32:32] is the sub-list for method output_type
-	32, // [32:32] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	18, // 27: trassa.agent.v1.DeployReleaseResult.existing_volumes:type_name -> trassa.agent.v1.ExistingVolume
+	32, // 28: trassa.agent.v1.AppRuntime.containers:type_name -> trassa.agent.v1.AppContainer
+	33, // 29: trassa.agent.v1.DeployInspectResult.apps:type_name -> trassa.agent.v1.AppRuntime
+	28, // 30: trassa.agent.v1.DeployInspectResult.certs:type_name -> trassa.agent.v1.CertStatus
+	43, // 31: trassa.agent.v1.DeployBuildParams.BuildSecretsEntry.value:type_name -> trassa.agent.v1.SealedSecret
+	43, // 32: trassa.agent.v1.DeployReleaseParams.EnvEntry.value:type_name -> trassa.agent.v1.SealedSecret
+	33, // [33:33] is the sub-list for method output_type
+	33, // [33:33] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_trassa_agent_v1_deploy_proto_init() }
@@ -3157,7 +3270,7 @@ func file_trassa_agent_v1_deploy_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trassa_agent_v1_deploy_proto_rawDesc), len(file_trassa_agent_v1_deploy_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   36,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

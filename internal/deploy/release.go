@@ -34,6 +34,9 @@ var (
 	ErrAppMissing     = errors.New("DEPLOY_APP_NOT_FOUND")
 	ErrHostTaken      = errors.New("DOMAIN_TAKEN")
 	ErrComposeDenied  = errors.New("DEPLOY_COMPOSE_FORBIDDEN")
+	// ErrVolumeExists — на сервере уже есть тома с явным name не от Trassa: перенять их можно только с согласия
+	// человека (DeployReleaseParams.adopt_volumes); список — в DeployReleaseResult.existing_volumes.
+	ErrVolumeExists = errors.New("DEPLOY_VOLUME_EXISTS")
 )
 
 // Порты приложений на 127.0.0.1 (их видит только Caddy на этом сервере).

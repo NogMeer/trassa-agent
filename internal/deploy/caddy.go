@@ -40,6 +40,9 @@ const (
 	routesFile   = "routes.json"
 	streamDelay  = "5m"
 	streamTimout = "24h"
+	// upstreamRetry — сколько запрос ждёт недоступный upstream (пересоздание контейнера при выкате compose).
+	upstreamRetry      = "30s"
+	upstreamRetryEvery = "250ms"
 )
 
 // Ошибки прокси.
@@ -258,7 +261,9 @@ func caddyDoc(st *ProxyState) ([]byte, error) {
 				handle = []any{m{"handler": "static_response", "status_code": 308,
 					"headers": m{"Location": []string{"https://" + r.RedirectTo + "{http.request.uri}"}}}}
 			case r.Dial != "":
+				// Пока контейнер пересоздаётся при выкате, запрос ждёт его до upstreamRetry, а не получает 502.
 				handle = []any{m{"handler": "reverse_proxy", "upstreams": []any{m{"dial": r.Dial}},
+					"load_balancing":     m{"try_duration": upstreamRetry, "try_interval": upstreamRetryEvery},
 					"stream_close_delay": streamDelay, "stream_timeout": streamTimout}}
 			default:
 				continue // приложение без запущенного контейнера: маршрута нет

@@ -117,6 +117,8 @@ message ProxyRoute {
   string service = 3;
   // Вместо проксирования.
   string redirect_to = 4;
+  // Для COMPOSE: порт сервиса в контейнере (deploy.compose.v2); 0 — container_port релиза.
+  uint32 port = 5;
 }
 
 // docker.ensure: Docker не ниже 28.0.0 (иначе DOCKER_TOO_OLD); чужой Docker не переустанавливается.
@@ -165,6 +167,8 @@ message DeployBuildParams {
   int64 deadline_ms = 11;
   // Для BUILD_KIND_RAILPACK.
   DeployTool railpack = 12;
+  // Стадия многоэтапного Dockerfile (build.target compose; deploy.compose.v2); пусто — последняя.
+  string target = 13;
 }
 
 message DeployReleaseParams {
@@ -194,6 +198,18 @@ message DeployReleaseParams {
   int64 deadline_ms = 18;
   // Образы релизов, которые нельзя удалять (точки отката).
   repeated string keep_images = 19;
+  // COMPOSE (deploy.compose.v2): тома с явным name, которые уже есть на сервере не от Trassa и которые человек
+  // разрешил перенять вместе с данными. Чужие контейнеры с этими томами останавливаются перед up.
+  repeated string adopt_volumes = 20;
+}
+
+// Том с явным name, который уже есть на сервере и не создан Trassa: перенять его можно только с согласия человека.
+message ExistingVolume {
+  string name = 1;
+  // -1 — размер неизвестен.
+  int64 size_bytes = 2;
+  // Имена контейнеров не этого приложения, которые его используют (будут остановлены при перенимании).
+  repeated string containers = 3;
 }
 
 message DeployRollbackParams {
@@ -292,6 +308,8 @@ message DeployReleaseResult {
   // До 100 строк, секреты вычищены.
   string log_tail = 7;
   string routes_hash = 8;
+  // DEPLOY_VOLUME_EXISTS: какие тома нужно разрешить перенять (adopt_volumes).
+  repeated ExistingVolume existing_volumes = 9;
 }
 
 message AppContainer {

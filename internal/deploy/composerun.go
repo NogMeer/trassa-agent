@@ -5,6 +5,7 @@ package deploy
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -111,8 +112,39 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	if err != nil {
 		return nil, false, err
 	}
+	targets := map[string]uint32{}
+	for _, r := range p.GetRoutes() {
+		if r.GetPort() == 0 || r.GetRedirectTo() != "" {
+			continue
+		}
+		if t, ok := targets[r.GetService()]; ok && t != r.GetPort() {
+			return nil, false, forbidden("сервис %s: маршруты на разные порты", r.GetService())
+		}
+		targets[r.GetService()] = r.GetPort()
+	}
 	spec := &composeSpec{App: p.GetAppId(), Release: p.GetReleaseId(), Vars: vars, Ports: ports,
-		ContainerPort: p.GetContainerPort(), LogOpts: e.logOpts()}
+		ContainerPort: p.GetContainerPort(), TargetPorts: targets, LogOpts: e.logOpts()}
+	if _, _, err := ComposeDoc(p.GetCompose(), spec); err != nil {
+		return nil, false, err
+	}
+	// Тома с явным name: перенятые берутся как есть (external), чужие без согласия — список для подтверждения.
+	adopt := map[string]bool{}
+	for _, n := range p.GetAdoptVolumes() {
+		adopt[n] = true
+	}
+	external, users, found, err := e.composeVolumes(ctx, p.GetAppId(), spec.named, adopt)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(found) > 0 {
+		res.ExistingVolumes = found
+		names := make([]string, len(found))
+		for i, f := range found {
+			names[i] = f.GetName()
+		}
+		return res, false, fmt.Errorf("%w: %s", ErrVolumeExists, strings.Join(names, ", "))
+	}
+	spec.External = external
 	doc, images, err := ComposeDoc(p.GetCompose(), spec)
 	if err != nil {
 		return nil, false, err
@@ -194,7 +226,28 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 		}
 		return res, false, err
 	}
+	if err := e.composeNetworks(ctx, spec.nets); err != nil {
+		return res, false, err
+	}
+	if err := e.composeBinds(spec.binds); err != nil {
+		return res, false, err
+	}
 	step(agentv1.DeployStep_DEPLOY_STEP_START, 0)
+	// Чужие контейнеры перенятых томов останавливаются только сейчас, перед up: до этого ничего не менялось.
+	stopped, err := e.stopUsers(ctx, users)
+	if err != nil {
+		e.startUsers(context.WithoutCancel(ctx), stopped)
+		return res, false, err
+	}
+	back := restore
+	restore = func() bool {
+		ok := back()
+		if !ok && !hadPrev {
+			// Первый выкат не встал: прежняя ручная установка возвращается на свои тома.
+			e.startUsers(context.WithoutCancel(ctx), stopped)
+		}
+		return ok
+	}
 	wait := uint32(120)
 	if h := p.GetHealthcheck(); h != nil {
 		wait = h.GetTimeoutSec()
@@ -206,7 +259,8 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 	}
 	for _, r := range p.GetRoutes() {
 		port, ok := ports[r.GetService()]
-		if !ok {
+		// Пустой путь (compose из Git): здоровье — healthcheck сервисов и up --wait, без HTTP-проверки агента.
+		if !ok || (p.GetHealthcheck() != nil && p.GetHealthcheck().GetPath() == "") {
 			continue
 		}
 		attempts, err := healthy(ctx, port, p.GetHealthcheck(), step)

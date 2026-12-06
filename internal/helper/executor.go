@@ -992,4 +992,7 @@ var ExtraCapabilities = []string{
 	// E10, продление сертификатов: cert.renew для acme.sh в /root и перечитывание nginx после продления.
 	"cert.renew.acme_sh",
 	"cert.renew.reload",
+	// E17 compose из Git: тома и сети с явным name (перенимание), папки сервера, init, reservations, порт сервиса
+	// у маршрута, build target, пустой путь проверки здоровья у compose.
+	"deploy.compose.v2",
 }

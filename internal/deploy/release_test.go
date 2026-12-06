@@ -37,6 +37,10 @@ type fakeDocker struct {
 	health     func(image string) int // код ответа контейнера образа
 	pullErr    string
 	waitCode   int
+	// Тома и сети с явным name (compose из Git): имя → метки; nil — нет.
+	vols     map[string]map[string]string
+	nets     map[string]bool
+	policies map[string]string // контейнер → политика перезапуска после update
 }
 
 type fakeContainer struct {
@@ -45,6 +49,7 @@ type fakeContainer struct {
 	Port                   string
 	Env                    []string
 	Spec                   map[string]any
+	Volumes                []string
 	srv                    *http.Server
 }
 
@@ -93,8 +98,33 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 		fd.images[ref] = 1000
 		_, _ = w.Write([]byte("{\"status\":\"Downloaded\"}\n"))
 	case p == "/networks/create":
+		var b struct{ Name string }
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		if fd.nets == nil {
+			fd.nets = map[string]bool{}
+		}
+		fd.nets[b.Name] = true
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"Id":"net1"}`))
+	case len(parts) == 2 && parts[0] == "networks" && r.Method == http.MethodGet:
+		if !fd.nets[parts[1]] {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"Name":"` + parts[1] + `"}`))
+	case len(parts) == 2 && parts[0] == "volumes" && r.Method == http.MethodGet:
+		labels, ok := fd.vols[parts[1]]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Name": parts[1], "Labels": labels})
+	case p == "/system/df":
+		var vs []map[string]any
+		for n := range fd.vols {
+			vs = append(vs, map[string]any{"Name": n, "UsageData": map[string]any{"Size": 12 << 30}})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Volumes": vs})
 	case strings.HasPrefix(p, "/networks"):
 		_, _ = w.Write([]byte(`[]`))
 	case strings.HasPrefix(p, "/volumes"):
@@ -108,6 +138,9 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		var out []map[string]any
 		for _, c := range fd.containers {
+			if vf := f["volume"]; len(vf) > 0 && !strings.Contains(","+strings.Join(c.Volumes, ",")+",", ","+vf[0]+",") {
+				continue
+			}
 			if lf := f["label"]; len(lf) > 0 {
 				k, v, has := strings.Cut(lf[0], "=")
 				if _, ok := c.Labels[k]; !ok || (has && c.Labels[k] != v) {
@@ -153,6 +186,16 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch parts[2] {
+		case "json":
+			_ = json.NewEncoder(w).Encode(map[string]any{"HostConfig": map[string]any{"RestartPolicy": map[string]any{"Name": "always"}}})
+		case "update":
+			var b struct{ RestartPolicy struct{ Name string } }
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			if fd.policies == nil {
+				fd.policies = map[string]string{}
+			}
+			fd.policies[c.ID] = b.RestartPolicy.Name
+			_, _ = w.Write([]byte(`{}`))
 		case "start":
 			c.State = "running"
 			if c.Port != "" {
@@ -672,4 +715,138 @@ func TestReadFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = time.Second
+}
+
+// Compose из Git (deploy.compose.v2): тома и сети с явным name, папка сервера, init, reservations, порт сервиса.
+const gitComposeDoc = `{"services":{"bot":{"image":"registry.example.com/team/bot@sha256:` + "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" + `",
+ "init":true,"entrypoint":[],"networks":["shared"],
+ "volumes":["/opt/anomaly-data:/app/anomaly_data:ro",{"type":"volume","source":"db-data","target":"/data"}],
+ "deploy":{"resources":{"limits":{"memory":"2G","cpus":"2.0"},"reservations":{"memory":"512M","cpus":"0.5"}}}}},
+ "volumes":{"db-data":{"name":"vpn-db-data"}},"networks":{"shared":{"name":"remnawave-network","driver":"bridge"}}}`
+
+func TestReleaseComposeFromGit(t *testing.T) {
+	f := newDeployFixture(t)
+	f.fakeCompose(t, func(b []byte) []byte { return b }, nil)
+	run := func(adopt ...string) (*agentv1.DeployReleaseResult, error) {
+		p := f.composeRelease(t, gitComposeDoc)
+		p.Routes = []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"bot.example.com"}, Service: "bot", Port: 8080}}
+		p.Healthcheck = &agentv1.HealthCheck{Path: "", TimeoutSec: 30, IntervalMs: 100, Successes: 1}
+		p.AdoptVolumes = adopt
+		issued := time.Now().UnixMilli()
+		p.DeadlineMs = issued + 600_000
+		if err := ValidateRelease(p, issued); err != nil {
+			t.Fatalf("проверка параметров: %v", err)
+		}
+		res, _, err := f.e.Release(context.Background(), ReleaseJob{Params: p, Open: &Opener{Key: f.key, Body: f.body, App: app1}})
+		return res, err
+	}
+
+	// Тома ещё нет: compose создаст его с меткой приложения; сеть создаёт агент; папку сервера — агент.
+	if _, err := run(); err != nil {
+		t.Fatalf("первый выкат: %v", err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(f.e.appDir(app1), "compose", composeFile))
+	doc := string(raw)
+	for _, want := range []string{`"name": "vpn-db-data"`, `"name": "remnawave-network"`, `"external": true`, `"init": true`,
+		`"reservations"`, `"type": "bind"`, `"create_host_path": false`, `"target": 8080`} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("нет %s в %s", want, doc)
+		}
+	}
+	if !f.d.nets["remnawave-network"] {
+		t.Fatal("сеть не создана")
+	}
+	if fi, err := os.Stat(filepath.Join(f.e.Root, "opt", "anomaly-data")); err != nil || !fi.IsDir() {
+		t.Fatalf("папка сервера: %v", err)
+	}
+
+	// Том ручной установки уже есть и используется её контейнером: без согласия — отказ со списком и размером.
+	f.d.reset()
+	f.d.vols = map[string]map[string]string{"vpn-db-data": {"com.docker.compose.project": "zont"}}
+	f.d.mu.Lock()
+	f.d.containers["old"] = &fakeContainer{ID: "old", Name: "zont-vpn-db-1", State: "running", Labels: map[string]string{}, Volumes: []string{"vpn-db-data"}}
+	f.d.mu.Unlock()
+	res, err := run()
+	if !errors.Is(err, ErrVolumeExists) || len(res.GetExistingVolumes()) != 1 {
+		t.Fatalf("чужой том: %v %+v", err, res)
+	}
+	ev := res.GetExistingVolumes()[0]
+	if ev.GetName() != "vpn-db-data" || ev.GetSizeBytes() != 12<<30 || len(ev.GetContainers()) != 1 || ev.GetContainers()[0] != "zont-vpn-db-1" {
+		t.Fatalf("список: %+v", ev)
+	}
+	if f.d.containers["old"].State != "running" {
+		t.Fatal("контейнер остановлен без согласия")
+	}
+
+	// С согласием: том берётся как есть (external), чужой контейнер остановлен, политика «no».
+	if _, err := run("vpn-db-data"); err != nil {
+		t.Fatalf("перенимание: %v", err)
+	}
+	raw, _ = os.ReadFile(filepath.Join(f.e.appDir(app1), "compose", composeFile))
+	if !strings.Contains(string(raw), `"name": "vpn-db-data",`+"\n"+`      "external": true`) && !strings.Contains(string(raw), `"external": true,`+"\n"+`      "name": "vpn-db-data"`) {
+		t.Errorf("том не external: %s", raw)
+	}
+	if f.d.containers["old"].State != "exited" || f.d.policies["old"] != "no" {
+		t.Fatalf("чужой контейнер: %s %v", f.d.containers["old"].State, f.d.policies)
+	}
+
+	// Том другого приложения Trassa — отказ всегда.
+	f.d.reset()
+	f.d.vols = map[string]map[string]string{"vpn-db-data": {LabelApp: "01a1f4b6-f2f2-7e66-85b4-8ff5645600ff"}}
+	if _, err := run("vpn-db-data"); !errors.Is(err, ErrComposeDenied) {
+		t.Fatalf("том другого приложения: %v", err)
+	}
+}
+
+func TestComposeHostPaths(t *testing.T) {
+	for _, p := range []string{"/opt/anomaly-data", "/srv/app/data", "/home/u/files", "/var/www/site"} {
+		if !HostPathOK(p) {
+			t.Errorf("%s должен быть разрешён", p)
+		}
+	}
+	for _, p := range []string{"/", "/opt", "/etc/passwd", "/root/x", "/var/run/docker.sock", "/var/lib/docker/volumes",
+		"/home/u/.ssh", "/opt/trassa/x", "/opt/../etc", "opt/x", "/opt/x/", "/opt/a:b", "/opt/${X}"} {
+		if HostPathOK(p) {
+			t.Errorf("%s должен быть запрещён", p)
+		}
+	}
+	img := `"image":"registry.example.com/team/web@sha256:` + strings.Repeat("d", 64) + `"`
+	for name, doc := range map[string]string{
+		"bind /etc":            `{"services":{"web":{` + img + `,"volumes":["/etc:/host-etc:ro"]}}}`,
+		"относительный путь":   `{"services":{"web":{` + img + `,"volumes":["./data:/data"]}}}`,
+		"create_host_path":     `{"services":{"web":{` + img + `,"volumes":[{"type":"bind","source":"/opt/x","target":"/x","bind":{"create_host_path":true}}]}}}`,
+		"том trassa-*":         `{"services":{"web":{` + img + `}},"volumes":{"v":{"name":"trassa-x"}}}`,
+		"сеть host":            `{"services":{"web":{` + img + `}},"networks":{"n":{"name":"host"}}}`,
+		"драйвер overlay":      `{"services":{"web":{` + img + `}},"networks":{"n":{"name":"x","driver":"overlay"}}}`,
+		"init строкой":         `{"services":{"web":{` + img + `,"init":"yes"}}}`,
+		"reservations devices": `{"services":{"web":{` + img + `,"deploy":{"resources":{"reservations":{"devices":[]}}}}}}`,
+	} {
+		if _, _, err := ComposeDoc(doc, composeSpecFor()); !errors.Is(err, ErrComposeDenied) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// Ссылка из разрешённой папки наружу — отказ при подготовке сервера.
+func TestComposeBindSymlink(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir()) // /var → /private/var на macOS
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &Env{Root: root}
+	if err := os.MkdirAll(filepath.Join(root, "opt"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "etc"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "etc"), filepath.Join(root, "opt", "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.composeBinds([]hostBind{{Path: "/opt/link"}}); !errors.Is(err, ErrComposeDenied) {
+		t.Fatalf("ссылка наружу: %v", err)
+	}
+	if err := e.composeBinds([]hostBind{{Path: "/opt/new/dir"}}); err != nil {
+		t.Fatalf("новая папка: %v", err)
+	}
 }

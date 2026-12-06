@@ -139,6 +139,9 @@ func relPath(p string, allowEmpty bool) error {
 	return nil
 }
 
+// buildTargetRe — стадия Dockerfile (FROM … AS <имя>).
+var buildTargetRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
+
 func checkRoutes(routes []*agentv1.ProxyRoute, app string) error {
 	if len(routes) > 500 {
 		return errors.New("маршрутов больше 500")
@@ -168,6 +171,9 @@ func checkRoutes(routes []*agentv1.ProxyRoute, app string) error {
 		}
 		if t := r.GetRedirectTo(); t != "" && !hostRe.MatchString(t) {
 			return errors.New("redirect_to: имя хоста")
+		}
+		if r.GetPort() > 65535 || (r.GetPort() != 0 && (r.GetService() == "" || r.GetRedirectTo() != "")) {
+			return errors.New("port: только у маршрута на сервис")
 		}
 	}
 	// wildcard одного приложения не накрывает имя другого (*.example.com и a.example.com).
@@ -291,8 +297,20 @@ func ValidateRelease(p *agentv1.DeployReleaseParams, issuedAtMs int64) error {
 			return errors.New("compose: pre_deploy_command и volumes задаются в документе")
 		}
 		for _, r := range p.GetRoutes() {
-			if r.GetRedirectTo() == "" && (r.GetService() == "" || p.GetContainerPort() < 1 || p.GetContainerPort() > 65535) {
-				return errors.New("compose: маршруту нужны service и container_port")
+			port := r.GetPort()
+			if port == 0 {
+				port = p.GetContainerPort()
+			}
+			if r.GetRedirectTo() == "" && (r.GetService() == "" || port < 1 || port > 65535) {
+				return errors.New("compose: маршруту нужны service и порт")
+			}
+		}
+		if len(p.GetAdoptVolumes()) > 50 {
+			return errors.New("adopt_volumes")
+		}
+		for _, n := range p.GetAdoptVolumes() {
+			if !explicitNameOK(n, false) {
+				return fmt.Errorf("adopt_volumes: %q", n)
 			}
 		}
 	default:
@@ -305,7 +323,9 @@ func ValidateRelease(p *agentv1.DeployReleaseParams, issuedAtMs int64) error {
 		return err
 	}
 	if h := p.GetHealthcheck(); h != nil {
-		if !strings.HasPrefix(h.GetPath(), "/") || !printable(h.GetPath(), 512) || strings.ContainsAny(h.GetPath(), " \t") ||
+		// Пустой путь — только у compose: здоровье по healthcheck сервисов (up --wait).
+		emptyOK := h.GetPath() == "" && p.GetKind() == agentv1.ReleaseKind_RELEASE_KIND_COMPOSE
+		if (!emptyOK && !strings.HasPrefix(h.GetPath(), "/")) || !printable(h.GetPath(), 512) || strings.ContainsAny(h.GetPath(), " \t") ||
 			h.GetTimeoutSec() < 5 || h.GetTimeoutSec() > 600 || h.GetIntervalMs() < 100 || h.GetIntervalMs() > 60000 ||
 			h.GetSuccesses() < 1 || h.GetSuccesses() > 10 {
 			return errors.New("healthcheck")
@@ -394,9 +414,15 @@ func ValidateBuild(p *agentv1.DeployBuildParams, issuedAtMs int64) error {
 		if p.GetRailpack() != nil {
 			return errors.New("railpack у Dockerfile")
 		}
+		if t := p.GetTarget(); t != "" && !buildTargetRe.MatchString(t) {
+			return errors.New("target")
+		}
 	case agentv1.BuildKind_BUILD_KIND_RAILPACK:
 		if err := checkTool(p.GetRailpack(), "railpack"); err != nil {
 			return err
+		}
+		if p.GetTarget() != "" {
+			return errors.New("target у Railpack")
 		}
 	default:
 		return errors.New("build_kind")
