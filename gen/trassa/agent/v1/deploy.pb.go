@@ -1194,9 +1194,13 @@ type DeployReleaseParams struct {
 	KeepImages []string `protobuf:"bytes,19,rep,name=keep_images,json=keepImages,proto3" json:"keep_images,omitempty"`
 	// COMPOSE (deploy.compose.v2): тома с явным name, которые уже есть на сервере не от Trassa и которые человек
 	// разрешил перенять вместе с данными. Чужие контейнеры с этими томами останавливаются перед up.
-	AdoptVolumes  []string `protobuf:"bytes,20,rep,name=adopt_volumes,json=adoptVolumes,proto3" json:"adopt_volumes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AdoptVolumes []string `protobuf:"bytes,20,rep,name=adopt_volumes,json=adoptVolumes,proto3" json:"adopt_volumes,omitempty"`
+	// CONTAINER (deploy.shared_networks): общие сети сервера (метка trassa.shared — их создают compose-приложения с
+	// networks.<k>.name), к которым контейнер подключается вместе со своей сетью. Агент их не создаёт: сети нет или
+	// она не общая — отказ до запуска.
+	SharedNetworks []string `protobuf:"bytes,21,rep,name=shared_networks,json=sharedNetworks,proto3" json:"shared_networks,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeployReleaseParams) Reset() {
@@ -1365,6 +1369,13 @@ func (x *DeployReleaseParams) GetKeepImages() []string {
 func (x *DeployReleaseParams) GetAdoptVolumes() []string {
 	if x != nil {
 		return x.AdoptVolumes
+	}
+	return nil
+}
+
+func (x *DeployReleaseParams) GetSharedNetworks() []string {
+	if x != nil {
+		return x.SharedNetworks
 	}
 	return nil
 }
@@ -2949,7 +2960,7 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2\x1d.trassa.agent.v1.SealedSecretR\x05value:\x028\x01\x1a<\n" +
 	"\x0eBuildArgsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf8\b\n" +
 	"\x13DeployReleaseParams\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1d\n" +
 	"\n" +
@@ -2974,7 +2985,8 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"deadlineMs\x12\x1f\n" +
 	"\vkeep_images\x18\x13 \x03(\tR\n" +
 	"keepImages\x12#\n" +
-	"\radopt_volumes\x18\x14 \x03(\tR\fadoptVolumes\x1aU\n" +
+	"\radopt_volumes\x18\x14 \x03(\tR\fadoptVolumes\x12'\n" +
+	"\x0fshared_networks\x18\x15 \x03(\tR\x0esharedNetworks\x1aU\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
 	"\x05value\x18\x02 \x01(\v2\x1d.trassa.agent.v1.SealedSecretR\x05value:\x028\x01\x1a;\n" +

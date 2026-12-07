@@ -42,7 +42,8 @@ type fakeDocker struct {
 	// Тома и сети с явным name (compose из Git): имя → метки; nil — нет.
 	vols     map[string]map[string]string
 	nets     map[string]bool
-	policies map[string]string // контейнер → политика перезапуска после update
+	netLabel map[string]map[string]string // метки сетей из create (общая — trassa.shared)
+	policies map[string]string            // контейнер → политика перезапуска после update
 }
 
 type fakeContainer struct {
@@ -100,12 +101,18 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 		fd.images[ref] = 1000
 		_, _ = w.Write([]byte("{\"status\":\"Downloaded\"}\n"))
 	case p == "/networks/create":
-		var b struct{ Name string }
+		var b struct {
+			Name   string
+			Labels map[string]string
+		}
 		_ = json.NewDecoder(r.Body).Decode(&b)
 		if fd.nets == nil {
 			fd.nets = map[string]bool{}
 		}
-		fd.nets[b.Name] = true
+		if fd.netLabel == nil {
+			fd.netLabel = map[string]map[string]string{}
+		}
+		fd.nets[b.Name], fd.netLabel[b.Name] = true, b.Labels
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"Id":"net1"}`))
 	case len(parts) == 2 && parts[0] == "networks" && r.Method == http.MethodGet:
@@ -113,7 +120,7 @@ func (fd *fakeDocker) serve(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		_, _ = w.Write([]byte(`{"Name":"` + parts[1] + `"}`))
+		_ = json.NewEncoder(w).Encode(map[string]any{"Name": parts[1], "Labels": fd.netLabel[parts[1]]})
 	case len(parts) == 2 && parts[0] == "volumes" && r.Method == http.MethodGet:
 		labels, ok := fd.vols[parts[1]]
 		if !ok {
@@ -436,6 +443,49 @@ func TestReleaseContainer(t *testing.T) {
 	removed, _, err := f.e.pruneImages(context.Background(), app1, nil)
 	if err != nil || len(removed) != 1 || removed[0] != digest('a') {
 		t.Fatalf("чистка: %v %v", removed, err)
+	}
+}
+
+func TestReleaseSharedNetworks(t *testing.T) {
+	f := newDeployFixture(t)
+	f.d.mu.Lock()
+	f.d.nets = map[string]bool{"remnawave-network": true, "plain-net": true}
+	f.d.netLabel = map[string]map[string]string{"remnawave-network": {LabelShared: "true"}}
+	f.d.mu.Unlock()
+
+	p := f.release(t, rel1, digest('a'))
+	p.SharedNetworks = []string{"remnawave-network"}
+	if _, _, err := f.run(p); err != nil {
+		t.Fatalf("релиз с общей сетью: %v", err)
+	}
+	run := f.d.running(app1)
+	if len(run) != 1 {
+		t.Fatalf("контейнеры: %+v", run)
+	}
+	eps, _ := json.Marshal(run[0].Spec["NetworkingConfig"])
+	want := `{"EndpointsConfig":{"remnawave-network":{},"` + networkName(app1) + `":{}}}`
+	if string(eps) != want {
+		t.Fatalf("сети контейнера %s, ждали %s", eps, want)
+	}
+
+	// Сети нет, сеть не общая, имя приватной сети приложения или встроенной сети Docker, повтор — отказ до запуска:
+	// работающий релиз не тронут.
+	for name, nets := range map[string][]string{
+		"нет сети":         {"missing-net"},
+		"не общая":         {"plain-net"},
+		"приватная Trassa": {networkName(app1)},
+		"встроенная":       {"host"},
+		"повтор":           {"remnawave-network", "remnawave-network"},
+	} {
+		p := f.release(t, rel2, digest('b'))
+		p.SharedNetworks = nets
+		res, rolled, err := f.run(p)
+		if !errors.Is(err, ErrSharedNetworkMissing) || rolled || res.GetFailedStep() != agentv1.DeployStep_DEPLOY_STEP_START {
+			t.Fatalf("%s: %v %v %+v", name, err, rolled, res)
+		}
+		if run := f.d.running(app1); len(run) != 1 || run[0].Labels[LabelRelease] != rel1 || len(f.d.containers) != 1 {
+			t.Fatalf("%s: прежний релиз не сохранён: %+v", name, f.d.containers)
+		}
 	}
 }
 

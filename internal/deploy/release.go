@@ -37,6 +37,8 @@ var (
 	// ErrVolumeExists — на сервере уже есть тома с явным name не от Trassa: перенять их можно только с согласия
 	// человека (DeployReleaseParams.adopt_volumes); список — в DeployReleaseResult.existing_volumes.
 	ErrVolumeExists = errors.New("DEPLOY_VOLUME_EXISTS")
+	// ErrSharedNetworkMissing — общей сети (shared_networks) нет на сервере, или сеть с этим именем не общая.
+	ErrSharedNetworkMissing = errors.New("DEPLOY_NETWORK_MISSING")
 )
 
 // Порты приложений на 127.0.0.1 (их видит только Caddy на этом сервере).
@@ -203,6 +205,42 @@ func (e *Env) ensureNetwork(ctx context.Context, app string) error {
 	return err
 }
 
+// endpoints — своя сеть приложения и общие сети сервера (shared_networks, проверены sharedNetworks). Несколько сетей
+// при create — Engine API 1.44+, а агент работает с Docker не ниже MinDocker (28.0, API 1.48).
+func endpoints(p *agentv1.DeployReleaseParams) map[string]any {
+	out := map[string]any{networkName(p.GetAppId()): map[string]any{}}
+	for _, n := range p.GetSharedNetworks() {
+		out[n] = map[string]any{}
+	}
+	return out
+}
+
+// sharedNetworks — общие сети, к которым подключается контейнер: имя как у явного name compose (сети trassa* —
+// приватные сети приложений — и встроенные сети Docker запрещены), сеть есть и создана агентом как общая
+// (метка trassa.shared). Агент их не создаёт: их объявляет compose-приложение того же сервера.
+func (e *Env) sharedNetworks(ctx context.Context, names []string) error {
+	seen := map[string]bool{}
+	for _, n := range names {
+		if !explicitNameOK(n, true) || seen[n] {
+			return fmt.Errorf("%w: недопустимое имя общей сети %q", ErrSharedNetworkMissing, n)
+		}
+		seen[n] = true
+		var net struct {
+			Labels map[string]string `json:"Labels"`
+		}
+		if err := e.dockerJSON(ctx, http.MethodGet, "/networks/"+url.PathEscape(n), nil, &net); err != nil {
+			if notFound(err) {
+				return fmt.Errorf("%w: сети %s нет на сервере — её создаёт compose-приложение с networks.<имя>.name: %s", ErrSharedNetworkMissing, n, n)
+			}
+			return err
+		}
+		if net.Labels[LabelShared] != "true" {
+			return fmt.Errorf("%w: сеть %s создана не compose-приложением Trassa (нет метки %s)", ErrSharedNetworkMissing, n, LabelShared)
+		}
+	}
+	return nil
+}
+
 // logOpts — ротация журналов контейнеров Trassa (docker.ensure).
 func (e *Env) logOpts() map[string]string {
 	return map[string]string{"max-size": "20m", "max-file": "5"}
@@ -225,7 +263,7 @@ func (e *Env) containerSpec(p *agentv1.DeployReleaseParams, env []string, hostPo
 	spec := m{
 		"Image": p.GetImageRef(), "Env": env,
 		"Labels":           map[string]string{LabelApp: p.GetAppId(), LabelRelease: p.GetReleaseId()},
-		"NetworkingConfig": m{"EndpointsConfig": m{networkName(p.GetAppId()): m{}}},
+		"NetworkingConfig": m{"EndpointsConfig": endpoints(p)},
 	}
 	if cmd != nil {
 		spec["Cmd"] = cmd
@@ -465,6 +503,10 @@ func (e *Env) Release(ctx context.Context, j ReleaseJob) (*agentv1.DeployRelease
 		return res, false, err
 	}
 	if err := e.ensureNetwork(ctx, p.GetAppId()); err != nil {
+		return res, false, err
+	}
+	if err := e.sharedNetworks(ctx, p.GetSharedNetworks()); err != nil {
+		res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_START
 		return res, false, err
 	}
 	step(agentv1.DeployStep_DEPLOY_STEP_PRE_DEPLOY, 0)

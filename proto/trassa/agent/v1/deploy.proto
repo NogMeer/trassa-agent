@@ -201,6 +201,10 @@ message DeployReleaseParams {
   // COMPOSE (deploy.compose.v2): тома с явным name, которые уже есть на сервере не от Trassa и которые человек
   // разрешил перенять вместе с данными. Чужие контейнеры с этими томами останавливаются перед up.
   repeated string adopt_volumes = 20;
+  // CONTAINER (deploy.shared_networks): общие сети сервера (метка trassa.shared — их создают compose-приложения с
+  // networks.<k>.name), к которым контейнер подключается вместе со своей сетью. Агент их не создаёт: сети нет или
+  // она не общая — отказ до запуска.
+  repeated string shared_networks = 21;
 }
 
 // Том с явным name, который уже есть на сервере и не создан Trassa: перенять его можно только с согласия человека.

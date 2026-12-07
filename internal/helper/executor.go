@@ -997,4 +997,6 @@ var ExtraCapabilities = []string{
 	"deploy.compose.v2",
 	// Сборка на сервере приложения без реестра: deploy.build без push_to, образ по ID (sha256:…) в выкате и откате.
 	"deploy.build.local",
+	// Одноконтейнерный выкат подключается к общим сетям сервера (DeployReleaseParams.shared_networks).
+	"deploy.shared_networks",
 }
