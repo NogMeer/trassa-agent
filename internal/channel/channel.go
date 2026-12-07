@@ -211,6 +211,8 @@ type conn struct {
 	tracked map[uint64]trackedFrame
 	// skewMs — поправка часов агента к часам шлюза из Welcome: время пачки метрик в часах шлюза (E08).
 	skewMs int64
+	// bulk — общий темп кадров очередей (метрики, события, журналы): ниже предела шлюза.
+	bulk *pacer
 }
 
 // trackedFrame — кадр, доставку которого отмечает InboundAck: ack вызывается с номером элемента очереди.
@@ -307,7 +309,8 @@ func (a *Agent) session(ctx context.Context) error {
 	}
 	defer ws.CloseNow()
 	ws.SetReadLimit(MaxMessage)
-	c := &conn{a: a, ws: ws, sent: map[uint64]string{}, tracked: map[uint64]trackedFrame{}}
+	c := &conn{a: a, ws: ws, sent: map[uint64]string{}, tracked: map[uint64]trackedFrame{},
+		bulk: newPacer(bulkFrames, bulkWindow)}
 	sctx, scancel := context.WithCancel(ctx)
 	defer scancel()
 
@@ -774,14 +777,18 @@ func (a *Agent) inboundAck(ctx context.Context, c *conn, seq uint64) {
 }
 
 // sendQueue отправляет элементы очереди, которых шлюз ещё не подтвердил: накопленные без связи — сразу после
-// рукопожатия, новые — по мере появления. Элемент, ушедший в этом соединении, повторно в нём не шлётся; без
-// квитанции он уйдёт снова в следующем. frame строит кадр (время переводится в часы шлюза) из копии элемента.
+// рукопожатия, новые — по мере появления; и те и другие — в общем темпе c.bulk. Элемент, ушедший в этом
+// соединении, повторно в нём не шлётся; без квитанции он уйдёт снова в следующем. frame строит кадр (время
+// переводится в часы шлюза) из копии элемента.
 func sendQueue[T any](ctx context.Context, c *conn, q *queue.Queue[T], frame func(T) *agentv1.AgentMessage) error {
 	sent := map[uint64]bool{}
 	for {
 		for _, it := range q.Pending() {
 			if sent[it.ID] {
 				continue
+			}
+			if err := c.bulk.wait(ctx); err != nil {
+				return nil
 			}
 			if _, err := c.sendTracked(ctx, frame(it.Value), &trackedFrame{ack: q.Ack, id: it.ID}); err != nil {
 				return err
@@ -815,6 +822,9 @@ func (a *Agent) sendLogs(ctx context.Context, c *conn) error {
 			}
 			for _, r := range ch.GetRecords() {
 				r.TimeMs += c.skewMs
+			}
+			if err := c.bulk.wait(ctx); err != nil {
+				return nil
 			}
 			if _, err := c.sendTracked(ctx, &agentv1.AgentMessage{Payload: &agentv1.AgentMessage_LogChunk{LogChunk: ch}},
 				&trackedFrame{ack: a.cfg.Logs.Ack, id: uint64(seq)}); err != nil {
