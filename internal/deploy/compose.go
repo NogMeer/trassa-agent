@@ -367,6 +367,10 @@ func (c *composeChecker) resource(v any, where, auto string, network bool) (resN
 		return want, nil
 	}
 	want, ok := c.s.res[where]
+	if !ok && network && where == "networks.default" {
+		// compose config всегда добавляет сеть default проекта (<проект>_default), если документ её не объявил.
+		want, ok = resName{name: auto}, true
+	}
 	if !ok {
 		return want, forbidden("%s: ресурса нет в документе агента", where)
 	}

@@ -715,6 +715,42 @@ func TestComposeWhitelist(t *testing.T) {
 	}
 }
 
+// compose config (5.7, 5.8) дописывает имя проекта и неявную сеть default с сетью у каждого сервиса, когда документ
+// сетей не объявил: такой вид проходит вторую проверку, чужое имя или external у неё — нет.
+func TestCheckNormalizedImplicitDefaultNetwork(t *testing.T) {
+	img := `"image":"docker.io/library/nginx@sha256:` + strings.Repeat("a", 64) + `"`
+	sp := composeSpecFor()
+	out, _, err := ComposeDoc(`{"services":{"web":{`+img+`},"db":{`+img+`}}}`, sp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalized := func(net map[string]any) []byte {
+		var doc map[string]any
+		if err := json.Unmarshal(out, &doc); err != nil {
+			t.Fatal(err)
+		}
+		doc["name"] = sp.project()
+		doc["networks"] = map[string]any{"default": net}
+		for _, s := range doc["services"].(map[string]any) {
+			s.(map[string]any)["networks"] = map[string]any{"default": nil}
+		}
+		b, _ := json.Marshal(doc)
+		return b
+	}
+	if err := CheckNormalized(normalized(map[string]any{"name": sp.project() + "_default"}), sp); err != nil {
+		t.Fatalf("неявная default: %v", err)
+	}
+	for name, net := range map[string]map[string]any{
+		"чужое имя": {"name": "host"},
+		"external":  {"name": sp.project() + "_default", "external": true},
+		"драйвер":   {"name": sp.project() + "_default", "driver": "macvlan"},
+	} {
+		if err := CheckNormalized(normalized(net), sp); !errors.Is(err, ErrComposeDenied) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestReadFrame(t *testing.T) {
 	var b strings.Builder
 	w := bufio.NewWriter(&b)
