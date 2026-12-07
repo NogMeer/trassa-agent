@@ -302,3 +302,15 @@ func TestValidateReleaseBuild(t *testing.T) {
 		t.Fatal("control или prune")
 	}
 }
+
+// Конфиг Caddy читает служба под trassa-caddy: он не может лежать в /etc/trassa (0750 root:trassa), иначе
+// Caddy падает с «permission denied» на initial.json и выкат откатывается (APPLY_FAILED).
+func TestCaddyConfigOutsideAgentEtc(t *testing.T) {
+	if strings.HasPrefix(CaddyEtc+"/", "/etc/trassa/") {
+		t.Fatalf("CaddyEtc %q внутри /etc/trassa", CaddyEtc)
+	}
+	unit := caddyUnitText(CaddyPath("2.10.0"))
+	if !strings.Contains(unit, "--config "+CaddyEtc+"/initial.json") || strings.Contains(unit, "/etc/trassa/") {
+		t.Fatalf("служба читает конфиг не из %s:\n%s", CaddyEtc, unit)
+	}
+}

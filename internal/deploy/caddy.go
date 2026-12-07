@@ -28,18 +28,22 @@ import (
 
 // Прокси (decisions E17, часть 1): Caddy бинарником с systemd под trassa-caddy, админ-API на Unix-сокете.
 const (
-	CaddyUser    = "trassa-caddy"
-	CaddyUnit    = "trassa-caddy.service"
-	CaddyBinDir  = "/usr/local/lib/trassa"
-	CaddyHome    = "/var/lib/trassa-caddy"
-	CaddyEtc     = "/etc/trassa/caddy"
-	CaddyRunDir  = "/run/trassa-caddy"
-	AdminSocket  = "/run/trassa-caddy/admin.sock"
-	unitFile     = "/etc/systemd/system/trassa-caddy.service"
-	acmeStaging  = "https://acme-staging-v02.api.letsencrypt.org/directory"
-	routesFile   = "routes.json"
-	streamDelay  = "5m"
-	streamTimout = "24h"
+	CaddyUser   = "trassa-caddy"
+	CaddyUnit   = "trassa-caddy.service"
+	CaddyBinDir = "/usr/local/lib/trassa"
+	CaddyHome   = "/var/lib/trassa-caddy"
+	// CaddyEtc — конфиг Caddy вне /etc/trassa: тот закрыт (0750 root:trassa, там регистрация агента), и
+	// trassa-caddy не мог войти в него — служба падала с «open …/initial.json: permission denied».
+	CaddyEtc = "/etc/trassa-caddy"
+	// legacyCaddyEtc — прежнее место конфига (до 0.1.7); proxy.ensure его удаляет.
+	legacyCaddyEtc = "/etc/trassa/caddy"
+	CaddyRunDir    = "/run/trassa-caddy"
+	AdminSocket    = "/run/trassa-caddy/admin.sock"
+	unitFile       = "/etc/systemd/system/trassa-caddy.service"
+	acmeStaging    = "https://acme-staging-v02.api.letsencrypt.org/directory"
+	routesFile     = "routes.json"
+	streamDelay    = "5m"
+	streamTimout   = "24h"
 	// upstreamRetry — сколько запрос ждёт недоступный upstream (пересоздание контейнера при выкате compose).
 	upstreamRetry      = "30s"
 	upstreamRetryEvery = "250ms"
@@ -179,6 +183,9 @@ func (e *Env) EnsureProxy(ctx context.Context, op string, p *agentv1.ProxyEnsure
 	}
 	if err := e.write(CaddyEtc+"/initial.json", doc, 0o644); err != nil {
 		return nil, err
+	}
+	if err := os.RemoveAll(e.path(legacyCaddyEtc)); err != nil {
+		return nil, fmt.Errorf("прежний конфиг Caddy: %w", err)
 	}
 	if err := e.write(unitFile, []byte(caddyUnitText(CaddyPath(t.GetVersion()))), 0o644); err != nil {
 		return nil, err

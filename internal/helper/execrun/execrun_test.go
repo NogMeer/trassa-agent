@@ -65,6 +65,7 @@ func TestSystemdArgs(t *testing.T) {
 		"--working-directory=/var/www", "RuntimeMaxSec=20", "KillMode=control-group",
 		"ProtectKernelModules=yes",
 		"InaccessiblePaths=-/etc/trassa -/var/lib/trassa -/run/trassa -/var/cache/trassa -/usr/local/lib/trassa -/opt/trassa " +
+			"-/etc/trassa-caddy -/var/lib/trassa-caddy -/run/trassa-caddy " +
 			"-/etc/shadow -/etc/gshadow -/etc/shadow- -/etc/gshadow- -/etc/ssl/private -/etc/ssh/ssh_host_rsa_key " +
 			"-/etc/ssh/ssh_host_ecdsa_key -/etc/ssh/ssh_host_ed25519_key -/etc/ssh/ssh_host_dsa_key -/etc/letsencrypt/keys " +
 			"-/etc/letsencrypt/archive -/root/.ssh -/etc/ppp/chap-secrets -/etc/ppp/pap-secrets"} {

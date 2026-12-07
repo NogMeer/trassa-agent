@@ -61,8 +61,10 @@ var (
 	// ErrProgramInvalid — программы нет или её файл может подменить не root (EXEC_DENIED с этим кодом).
 	ErrProgramInvalid = errors.New("EXEC_PROGRAM_INVALID")
 	userRe            = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
-	// Каталоги Trassa: ни каталогом запуска, ни внутри службы.
-	trassaDirs = []string{"/etc/trassa", "/var/lib/trassa", "/run/trassa", "/var/cache/trassa", "/usr/local/lib/trassa", "/opt/trassa"}
+	// Каталоги Trassa: ни каталогом запуска, ни внутри службы. Прокси тоже: ключи TLS (/var/lib/trassa-caddy),
+	// админ-API на сокете (/run/trassa-caddy) — через него можно перенаправить трафик приложений — и его конфиг.
+	trassaDirs = []string{"/etc/trassa", "/var/lib/trassa", "/run/trassa", "/var/cache/trassa", "/usr/local/lib/trassa", "/opt/trassa",
+		"/etc/trassa-caddy", "/var/lib/trassa-caddy", "/run/trassa-caddy"}
 	// secretPaths — недоступны в службе всегда: запрет по словам не видит «grep -r root /etc» или
 	// «tar -C /etc shadow», а это ограничение исполняет ядро.
 	secretPaths = []string{"/etc/shadow", "/etc/gshadow", "/etc/shadow-", "/etc/gshadow-", "/etc/ssl/private",
