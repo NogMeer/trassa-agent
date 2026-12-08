@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
+	"time"
 
 	agentv1 "github.com/NogMeer/trassa-agent/gen/trassa/agent/v1"
 )
@@ -17,6 +19,7 @@ type appHealthCases struct {
 		Containers []AppContainer `json:"containers"`
 		State      string         `json:"state"`
 		Reason     string         `json:"reason"`
+		Failing    *[]string      `json:"failing"`
 	} `json:"states"`
 	Sequences []struct {
 		Name         string      `json:"name"`
@@ -45,6 +48,11 @@ func TestAppHealthShared(t *testing.T) {
 	for _, s := range c.States {
 		if st, r := AppState(s.Containers); st != s.State || r != s.Reason {
 			t.Errorf("%s: %s %s, ждали %s %s", s.Name, st, r, s.State, s.Reason)
+		}
+		if s.Failing != nil {
+			if got, want := strings.Join(Failing(s.Containers), ","), strings.Join(*s.Failing, ","); got != want {
+				t.Errorf("%s: сломаны %q, ждали %q", s.Name, got, want)
+			}
 		}
 	}
 	for _, s := range c.Sequences {
@@ -128,5 +136,67 @@ func TestWatcherApps(t *testing.T) {
 	e.Docker = nil
 	if evs := w.Apps(context.Background()); evs != nil {
 		t.Fatalf("без docker: %+v", evs)
+	}
+}
+
+// Compose: одна служба в цикле падений рядом с работающими — WARN «частично» со списком сломанных; снимок, где
+// упавшая служба только что поднялась, не снимает событие (раньше приложение мигало); сменился набор — повтор.
+func TestWatcherAppsPartial(t *testing.T) {
+	e, c := newEnv(t)
+	d, cl := startDocker(t, c)
+	e.Docker = cl
+	lbl := func(svc string) map[string]string { return map[string]string{labelApp: healthApp, labelService: svc} }
+	started := func(id string, ago time.Duration) {
+		d.mu.Lock()
+		d.cont[id] = map[string]any{"Id": id, "State": map[string]any{"Status": "running", "StartedAt": c.now().Add(-ago).Format(time.RFC3339Nano)}}
+		d.mu.Unlock()
+	}
+	set := func(botState string) {
+		d.mu.Lock()
+		d.list = []map[string]any{
+			{"Id": "api", "State": "running", "Labels": lbl("api")},
+			{"Id": "bot", "State": botState, "Labels": lbl("landing-bot")},
+		}
+		d.mu.Unlock()
+	}
+	started("api", time.Hour)
+	set("restarting")
+	w := &Watcher{Env: e}
+	var evs []*agentv1.Event
+	for i := 0; i < UnhealthyTicks; i++ {
+		evs = w.Apps(context.Background())
+	}
+	a := func(i int) map[string]string { return evs[i].GetAttributes() }
+	if len(evs) != 1 || a(0)["state"] != "firing" || a(0)["partial"] != "1" || a(0)["failing"] != "landing-bot" ||
+		a(0)["reason"] != ReasonRestart || evs[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_WARN {
+		t.Fatalf("частично: %+v", evs)
+	}
+	// Поднялся на секунду: снимок осваивающийся — события нет, и два таких подряд не снимают.
+	started("bot", time.Second)
+	set("running")
+	for i := 0; i < HealthyTicks+1; i++ {
+		if evs = w.Apps(context.Background()); len(evs) != 0 {
+			t.Fatalf("осваивается %d: %+v", i, evs)
+		}
+	}
+	// Сломалась и вторая служба: полностью нездорово — повторный firing CRIT со списком.
+	set("restarting")
+	d.mu.Lock()
+	d.list[0]["State"] = "restarting"
+	d.mu.Unlock()
+	if evs = w.Apps(context.Background()); len(evs) != 1 || a(0)["partial"] != "0" || a(0)["failing"] != "api,landing-bot" ||
+		evs[0].GetSeverity() != agentv1.EventSeverity_EVENT_SEVERITY_CRIT {
+		t.Fatalf("полностью: %+v", evs)
+	}
+	// Всё устоялось: resolved после HealthyTicks.
+	started("api", time.Hour)
+	started("bot", time.Hour)
+	set("running")
+	d.mu.Lock()
+	d.list[0]["State"] = "running"
+	d.mu.Unlock()
+	w.Apps(context.Background())
+	if evs = w.Apps(context.Background()); len(evs) != 1 || a(0)["state"] != "resolved" {
+		t.Fatalf("resolved: %+v", evs)
 	}
 }

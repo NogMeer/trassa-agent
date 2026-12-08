@@ -1,5 +1,5 @@
 {
- "_comment": "Здоровье приложения Trassa (E17-T26-R1). states — правило состояния, общее для панели (runtimeState в apps/api/src/modules/deploy/app-health.ts) и агента (remedy.AppState): контейнеры {state, health} → state и reason. sequences — гашение дребезга агентом (опрос раз в минуту): наблюдения [state, reason] по порядку и события app.unhealthy с номером наблюдения (at, с 0); firing после 3 нездоровых подряд, resolved после 2 здоровых подряд, STOPPED сбрасывает счёт.",
+ "_comment": "Здоровье приложения Trassa (E17-T26-R1). states — правило состояния, общее для панели (runtimeState в apps/api/src/modules/deploy/app-health.ts) и агента (remedy.AppState): контейнеры {state, health, service?, fresh?} → state (HEALTHY, STOPPED, UNHEALTHY, DEGRADED — часть служб работает, часть сломана; SETTLING — сломанного нет, но контейнер запущен меньше минуты назад, снимок не решает), reason и failing (службы сломанных контейнеров, если указано). sequences — гашение дребезга агентом (опрос раз в минуту): наблюдения [state, reason] по порядку и события app.unhealthy с номером наблюдения (at, с 0); firing после 3 нездоровых (UNHEALTHY или DEGRADED) подряд, повторный firing при смене UNHEALTHY ↔ DEGRADED, SETTLING счёт не трогает, resolved после 2 здоровых подряд, STOPPED сбрасывает счёт.",
  "states": [
   {
    "name": "нет контейнеров",
@@ -63,7 +63,7 @@
      "health": "unhealthy"
     }
    ],
-   "state": "UNHEALTHY",
+   "state": "DEGRADED",
    "reason": "HEALTHCHECK"
   },
   {
@@ -89,7 +89,7 @@
      "health": ""
     }
    ],
-   "state": "UNHEALTHY",
+   "state": "DEGRADED",
    "reason": "RESTARTING"
   },
   {
@@ -104,7 +104,7 @@
      "health": ""
     }
    ],
-   "state": "UNHEALTHY",
+   "state": "DEGRADED",
    "reason": "RESTARTING"
   },
   {
@@ -210,6 +210,130 @@
    ],
    "state": "STOPPED",
    "reason": ""
+  },
+  {
+   "name": "compose: один сервис в цикле падений, остальные работают",
+   "containers": [
+    {
+     "state": "running",
+     "health": "healthy",
+     "service": "api"
+    },
+    {
+     "state": "running",
+     "health": "",
+     "service": "worker"
+    },
+    {
+     "state": "exited",
+     "health": "",
+     "service": "migrate"
+    },
+    {
+     "state": "restarting",
+     "health": "",
+     "service": "landing-bot"
+    }
+   ],
+   "state": "DEGRADED",
+   "reason": "RESTARTING",
+   "failing": [
+    "landing-bot"
+   ]
+  },
+  {
+   "name": "compose: упавший сервис только что поднялся — снимок не решает",
+   "containers": [
+    {
+     "state": "running",
+     "health": "healthy",
+     "service": "api"
+    },
+    {
+     "state": "running",
+     "health": "",
+     "service": "landing-bot",
+     "fresh": true
+    }
+   ],
+   "state": "SETTLING",
+   "reason": "",
+   "failing": []
+  },
+  {
+   "name": "только что запущенный единственный контейнер",
+   "containers": [
+    {
+     "state": "running",
+     "health": "",
+     "fresh": true
+    }
+   ],
+   "state": "SETTLING",
+   "reason": "",
+   "failing": []
+  },
+  {
+   "name": "сломан, рядом только осваивающийся",
+   "containers": [
+    {
+     "state": "running",
+     "health": "",
+     "service": "api",
+     "fresh": true
+    },
+    {
+     "state": "restarting",
+     "health": "",
+     "service": "bot"
+    }
+   ],
+   "state": "UNHEALTHY",
+   "reason": "RESTARTING",
+   "failing": [
+    "bot"
+   ]
+  },
+  {
+   "name": "все сервисы сломаны",
+   "containers": [
+    {
+     "state": "restarting",
+     "health": "",
+     "service": "bot"
+    },
+    {
+     "state": "running",
+     "health": "unhealthy",
+     "service": "api"
+    }
+   ],
+   "state": "UNHEALTHY",
+   "reason": "RESTARTING",
+   "failing": [
+    "api",
+    "bot"
+   ]
+  },
+  {
+   "name": "нездоровый по проверке рядом с работающим",
+   "containers": [
+    {
+     "state": "running",
+     "health": "healthy",
+     "service": "db"
+    },
+    {
+     "state": "running",
+     "health": "unhealthy",
+     "service": "tma"
+    }
+   ],
+   "state": "DEGRADED",
+   "reason": "HEALTHCHECK",
+   "failing": [
+    "tma"
+   ]
   }
  ],
  "sequences": [
@@ -518,6 +642,161 @@
      "at": 5,
      "state": "resolved",
      "reason": "MISSING"
+    }
+   ]
+  },
+  {
+   "name": "частичная поломка — firing после трёх подряд",
+   "observations": [
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ]
+   ],
+   "events": [
+    {
+     "at": 2,
+     "state": "firing",
+     "reason": "RESTARTING"
+    }
+   ]
+  },
+  {
+   "name": "осваивающийся снимок посреди цикла падений не снимает и не сбрасывает",
+   "observations": [
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "SETTLING",
+     ""
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "SETTLING",
+     ""
+    ],
+    [
+     "SETTLING",
+     ""
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ]
+   ],
+   "events": [
+    {
+     "at": 2,
+     "state": "firing",
+     "reason": "RESTARTING"
+    }
+   ]
+  },
+  {
+   "name": "осваивающийся снимок не сбрасывает счёт до firing",
+   "observations": [
+    [
+     "UNHEALTHY",
+     "RESTARTING"
+    ],
+    [
+     "SETTLING",
+     ""
+    ],
+    [
+     "UNHEALTHY",
+     "RESTARTING"
+    ],
+    [
+     "UNHEALTHY",
+     "RESTARTING"
+    ]
+   ],
+   "events": [
+    {
+     "at": 3,
+     "state": "firing",
+     "reason": "RESTARTING"
+    }
+   ]
+  },
+  {
+   "name": "частично → полностью сломано: повторный firing",
+   "observations": [
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "UNHEALTHY",
+     "RESTARTING"
+    ],
+    [
+     "UNHEALTHY",
+     "RESTARTING"
+    ],
+    [
+     "DEGRADED",
+     "RESTARTING"
+    ],
+    [
+     "HEALTHY",
+     ""
+    ],
+    [
+     "HEALTHY",
+     ""
+    ]
+   ],
+   "events": [
+    {
+     "at": 2,
+     "state": "firing",
+     "reason": "RESTARTING"
+    },
+    {
+     "at": 3,
+     "state": "firing",
+     "reason": "RESTARTING"
+    },
+    {
+     "at": 5,
+     "state": "firing",
+     "reason": "RESTARTING"
+    },
+    {
+     "at": 7,
+     "state": "resolved",
+     "reason": "RESTARTING"
     }
    ]
   }

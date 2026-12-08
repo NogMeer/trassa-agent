@@ -22,6 +22,7 @@ import (
 // Метки и имена Trassa: такие контейнеры service.restart не трогает (решение E18 п. 2).
 const (
 	labelApp       = "trassa.app_id"
+	labelService   = "trassa.service"
 	labelRole      = "trassa.role"
 	builderPrefix  = "buildx_buildkit_trassa-"
 	unitProperties = "LoadState,ActiveState,SubState,MainPID,ActiveEnterTimestampMonotonic,NRestarts"
