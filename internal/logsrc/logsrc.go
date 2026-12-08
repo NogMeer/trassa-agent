@@ -588,33 +588,50 @@ func (r *Reader) Open(sources []*agentv1.LogSource) ([]*agentv1.LogSourceStatus,
 
 // inspect — id контейнера по имени и включён ли TTY (тогда вывод не мультиплексирован).
 func (r *Reader) inspect(ctx context.Context, name string) (id string, tty bool, reason string, err error) {
+	c, reason, err := r.inspectInfo(ctx, name)
+	return c.id, c.tty, reason, err
+}
+
+// containerInfo — нужное из inspect: id, TTY и время последнего запуска (нулевое, если Docker его не дал).
+type containerInfo struct {
+	id      string
+	tty     bool
+	started time.Time
+}
+
+func (r *Reader) inspectInfo(ctx context.Context, name string) (containerInfo, string, error) {
 	if r.Docker == nil {
-		return "", false, ReasonUnsupported, errUnsupported
+		return containerInfo{}, ReasonUnsupported, errUnsupported
 	}
 	resp, err := r.Docker.Get(ctx, "/containers/"+url.PathEscape(name)+"/json")
 	if errors.Is(err, dockerapi.ErrNoDocker) {
-		return "", false, ReasonUnsupported, err
+		return containerInfo{}, ReasonUnsupported, err
 	}
 	if err != nil {
-		return "", false, ReasonNotFound, err
+		return containerInfo{}, ReasonNotFound, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
-		return "", false, ReasonNotFound, fmt.Errorf("контейнер %s не найден", name)
+		return containerInfo{}, ReasonNotFound, fmt.Errorf("контейнер %s не найден", name)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", false, ReasonNotFound, fmt.Errorf("docker api: HTTP %d", resp.StatusCode)
+		return containerInfo{}, ReasonNotFound, fmt.Errorf("docker api: HTTP %d", resp.StatusCode)
 	}
 	var c struct {
 		ID     string `json:"Id"`
 		Config struct {
 			Tty bool `json:"Tty"`
 		} `json:"Config"`
+		State struct {
+			StartedAt string `json:"StartedAt"`
+		} `json:"State"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&c); err != nil || c.ID == "" {
-		return "", false, ReasonNotFound, fmt.Errorf("docker api: ответ inspect: %v", err)
+		return containerInfo{}, ReasonNotFound, fmt.Errorf("docker api: ответ inspect: %v", err)
 	}
-	return c.ID, c.Config.Tty, "", nil
+	// Docker отдаёт «0001-01-01T00:00:00Z» у ни разу не запускавшегося контейнера: это нулевое время.
+	started, _ := time.Parse(time.RFC3339Nano, c.State.StartedAt)
+	return containerInfo{id: c.ID, tty: c.Config.Tty, started: started}, "", nil
 }
 
 // dockerLine — строка журнала контейнера: «<RFC3339Nano> сообщение» (timestamps=1).

@@ -24,6 +24,7 @@ const testApp = "01a1f4b6-f327-7a5d-ac23-e95c272c0fe8"
 type fakeAppDocker struct {
 	containers []appContainer
 	logs       map[string][]string // id → «время сообщение»
+	started    map[string]string   // id → State.StartedAt (последний запуск)
 	filters    []string
 }
 
@@ -38,7 +39,8 @@ func (f *fakeAppDocker) Get(_ context.Context, path string) (*http.Response, err
 		b, _ := json.Marshal(f.containers)
 		return resp(200, b)
 	case strings.HasSuffix(u.Path, "/json"):
-		return resp(200, []byte(`{"Id":"`+strings.Split(u.Path, "/")[2]+`","Config":{"Tty":true}}`))
+		id := strings.Split(u.Path, "/")[2]
+		return resp(200, []byte(`{"Id":"`+id+`","Config":{"Tty":true},"State":{"StartedAt":"`+f.started[id]+`"}}`))
 	case strings.HasSuffix(u.Path, "/logs"):
 		id := strings.Split(u.Path, "/")[2]
 		var since time.Time
@@ -154,5 +156,47 @@ func TestAppReadAndPoll(t *testing.T) {
 	st, _, _ = (&Reader{}).Open([]*agentv1.LogSource{src})
 	if st[0].GetOpened() || st[0].GetReason() != ReasonUnsupported {
 		t.Fatalf("без docker: %+v", st)
+	}
+}
+
+// Перезапуск контейнера (цикл падений) не шлёт журнал заново: после того как контейнер выпал из позиции,
+// он читается с последнего запуска, а не с начала подписки. Раньше каждая строка уходила столько раз,
+// сколько было перезапусков, и пространство упиралось в суточный предел журналов.
+func TestAppPollRestartedContainer(t *testing.T) {
+	d := &fakeAppDocker{
+		containers: []appContainer{{ID: "bot", Names: []string{"/app-bot"}, State: "running", Created: 100, Labels: appLabels("r1", "bot")}},
+		logs:       map[string][]string{"bot": {"2026-11-22T10:00:02Z token missing"}},
+		started:    map[string]string{"bot": "2026-11-22T10:00:02Z"},
+	}
+	r := &Reader{Docker: d, Now: time.Now}
+	src := &agentv1.LogSource{Kind: agentv1.LogSourceKind_LOG_SOURCE_KIND_APP, Name: testApp}
+	sub := time.Date(2026, 11, 22, 10, 0, 1, 0, time.UTC).UnixMilli()
+	poll := func(pos string) ([]string, string) {
+		t.Helper()
+		recs, np, _, err := r.pollApp(context.Background(), src, pos, sub, agentv1.LogLevel_LOG_LEVEL_DEBUG, 100, 1<<20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var msgs []string
+		for _, x := range recs {
+			msgs = append(msgs, x.GetMessage())
+		}
+		return msgs, np
+	}
+	got, pos := poll("")
+	if strings.Join(got, "|") != "token missing" {
+		t.Fatalf("первый запуск: %q", got)
+	}
+	// Упал: дочитан и выпал из позиции.
+	d.containers[0].State = "exited"
+	if got, pos = poll(pos); len(got) != 0 || strings.Contains(pos, "bot@") {
+		t.Fatalf("после падения: %q %q", got, pos)
+	}
+	// Docker перезапустил: только строки нового запуска.
+	d.containers[0].State = "running"
+	d.started["bot"] = "2026-11-22T10:00:12Z"
+	d.logs["bot"] = append(d.logs["bot"], "2026-11-22T10:00:12Z token missing")
+	if got, _ = poll(pos); len(got) != 1 {
+		t.Fatalf("после перезапуска строки повторились: %q", got)
 	}
 }

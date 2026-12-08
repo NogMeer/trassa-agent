@@ -138,7 +138,8 @@ func appPos(pos string) map[string]string {
 	return m
 }
 
-// pollApp — новые строки всех контейнеров приложения. Контейнер нового релиза читается с момента подписки;
+// pollApp — новые строки всех контейнеров приложения. Контейнер нового релиза читается с момента подписки
+// (перезапущенный — с последнего запуска, если тот позже);
 // остановленный — ещё один раз после того, как был виден работающим (последние строки), затем выпадает из
 // позиции. Позиция каждого контейнера своя, поэтому строки соседних контейнеров с тем же временем не теряются.
 func (r *Reader) pollApp(ctx context.Context, src *agentv1.LogSource, pos string, sinceMs int64, min agentv1.LogLevel, maxRec, maxBytes int) ([]*agentv1.LogRecord, string, bool, error) {
@@ -164,7 +165,7 @@ func (r *Reader) pollApp(ctx context.Context, src *agentv1.LogSource, pos string
 			}
 			continue
 		}
-		_, tty, _, err := r.inspect(dctx, c.ID)
+		info, _, err := r.inspectInfo(dctx, c.ID)
 		if errors.Is(err, dockerapi.ErrNoDocker) {
 			return nil, pos, false, err
 		}
@@ -174,7 +175,13 @@ func (r *Reader) pollApp(ctx context.Context, src *agentv1.LogSource, pos string
 			}
 			continue
 		}
-		recs, np, m, err := r.pollContainer(dctx, c.ID, tty, p, sinceMs, min, maxRec-len(out), maxBytes-size,
+		// Невиданный контейнер читается с последнего запуска, если тот позже подписки: перезапущенный
+		// Docker'ом (цикл падений) иначе слал бы весь журнал с начала подписки после каждого рестарта.
+		from := sinceMs
+		if !seen && info.started.UnixMilli() > from {
+			from = info.started.UnixMilli()
+		}
+		recs, np, m, err := r.pollContainer(dctx, c.ID, info.tty, p, from, min, maxRec-len(out), maxBytes-size,
 			func(l dockerLine) *agentv1.LogRecord { return r.appRecord(src, c, l) })
 		if err != nil {
 			if seen {
