@@ -433,11 +433,11 @@ func (e *Env) setAppRoutes(ctx context.Context, app string, recs []RouteRec) ([]
 	return prev, had, RoutesHash(st), nil
 }
 
-// appRoutes — записи маршрутов релиза; dial — адрес сервиса на 127.0.0.1.
-func appRoutes(p *agentv1.DeployReleaseParams, dial func(service string) string) []RouteRec {
+// appRoutes — записи маршрутов релиза; auths — пароли маршрутов (releaseAuths); dial — адрес сервиса на 127.0.0.1.
+func appRoutes(p *agentv1.DeployReleaseParams, auths []*BasicAuthRec, dial func(service string) string) []RouteRec {
 	var recs []RouteRec
-	for _, r := range p.GetRoutes() {
-		rec := RouteRec{Hosts: r.GetHosts(), Service: r.GetService(), RedirectTo: r.GetRedirectTo()}
+	for i, r := range p.GetRoutes() {
+		rec := RouteRec{Hosts: r.GetHosts(), Service: r.GetService(), RedirectTo: r.GetRedirectTo(), BasicAuth: auths[i]}
 		if rec.RedirectTo == "" {
 			rec.Dial = dial(r.GetService())
 		}
@@ -446,12 +446,26 @@ func appRoutes(p *agentv1.DeployReleaseParams, dial func(service string) string)
 	return recs
 }
 
+// releaseAuths — пароли маршрутов релиза по индексу маршрута. Расшифровываются до любых изменений на сервере:
+// негодный пароль отказывает релиз до скачивания образа, а не после запуска контейнера.
+func releaseAuths(p *agentv1.DeployReleaseParams, open *Opener) ([]*BasicAuthRec, error) {
+	auths := make([]*BasicAuthRec, len(p.GetRoutes()))
+	for i, r := range p.GetRoutes() {
+		a, err := routeAuth(r, open)
+		if err != nil {
+			return nil, err
+		}
+		auths[i] = a
+	}
+	return auths, nil
+}
+
 // switchRoutes — маршруты приложения на новый адрес.
-func (e *Env) switchRoutes(ctx context.Context, p *agentv1.DeployReleaseParams, dial string) (string, error) {
+func (e *Env) switchRoutes(ctx context.Context, p *agentv1.DeployReleaseParams, auths []*BasicAuthRec, dial string) (string, error) {
 	if len(p.GetRoutes()) == 0 {
 		return "", nil
 	}
-	_, _, hash, err := e.setAppRoutes(ctx, p.GetAppId(), appRoutes(p, func(string) string { return dial }))
+	_, _, hash, err := e.setAppRoutes(ctx, p.GetAppId(), appRoutes(p, auths, func(string) string { return dial }))
 	return hash, err
 }
 
@@ -461,8 +475,12 @@ func (e *Env) switchRoutes(ctx context.Context, p *agentv1.DeployReleaseParams, 
 // RECREATE останавливает старые до запуска нового — его сбой оставляет приложение остановленным.
 func (e *Env) Release(ctx context.Context, j ReleaseJob) (*agentv1.DeployReleaseResult, bool, error) {
 	p := j.Params
+	auths, err := releaseAuths(p, j.Open)
+	if err != nil {
+		return nil, false, err
+	}
 	if p.GetKind() != agentv1.ReleaseKind_RELEASE_KIND_CONTAINER {
-		return e.releaseCompose(ctx, j)
+		return e.releaseCompose(ctx, j, auths)
 	}
 	step := j.Step
 	if step == nil {
@@ -561,7 +579,7 @@ func (e *Env) Release(ctx context.Context, j ReleaseJob) (*agentv1.DeployRelease
 	if err := ctx.Err(); err != nil {
 		return fail(agentv1.DeployStep_DEPLOY_STEP_SWITCH, err)
 	}
-	hash, err := e.switchRoutes(ctx, p, fmt.Sprintf("127.0.0.1:%d", port))
+	hash, err := e.switchRoutes(ctx, p, auths, fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return fail(agentv1.DeployStep_DEPLOY_STEP_SWITCH, err)
 	}

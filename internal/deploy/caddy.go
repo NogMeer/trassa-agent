@@ -105,7 +105,18 @@ type RouteRec struct {
 	Service    string   `json:"service,omitempty"`
 	RedirectTo string   `json:"redirect_to,omitempty"`
 	Dial       string   `json:"dial,omitempty"`
+	// Пароль на домен (proxy.basic_auth); входит в RoutesHash — смена пароля меняет хэш маршрутов.
+	BasicAuth *BasicAuthRec `json:"basic_auth,omitempty"`
 }
+
+// BasicAuthRec — логин и хеш bcrypt пароля (расшифрован из RouteBasicAuth.password_hash и проверен).
+type BasicAuthRec struct {
+	Username string `json:"username"`
+	Hash     string `json:"hash"`
+}
+
+// basicRealm — realm в WWW-Authenticate: браузер показывает его в окне входа.
+const basicRealm = "Trassa"
 
 func (e *Env) proxyStatePath() string { return filepath.Join(e.StateDir, "proxy.json") }
 
@@ -275,6 +286,17 @@ func caddyDoc(st *ProxyState) ([]byte, error) {
 			default:
 				continue // приложение без запущенного контейнера: маршрута нет
 			}
+			if a := r.BasicAuth; a != nil {
+				// Пароль проверяется до проксирования и перенаправления. Caddy 2.11.9 берёт password, начинающийся
+				// с "$", как хеш в Modular Crypt Format без base64 (caddyauth/basicauth.go, Provision). hash_cache —
+				// bcrypt один раз на пару «хеш + пароль», а не на каждый запрос страницы.
+				handle = append([]any{m{"handler": "authentication", "providers": m{"http_basic": m{
+					"hash":       m{"algorithm": "bcrypt"},
+					"accounts":   []any{m{"username": a.Username, "password": a.Hash}},
+					"realm":      basicRealm,
+					"hash_cache": m{},
+				}}}}, handle...)
+			}
 			routes = append(routes, m{"match": []any{m{"host": r.Hosts}}, "handle": handle, "terminal": true})
 		}
 	}
@@ -342,7 +364,16 @@ func (e *Env) loadRoutes(ctx context.Context, st *ProxyState) error {
 
 // ApplyRoutes — proxy.route.apply: полное состояние маршрутов; base_hash не совпал с текущим — отказ
 // DEPLOY_ROUTES_STALE (панель пересобирает). Адреса назначения сохраняются из состояния агента.
-func (e *Env) ApplyRoutes(ctx context.Context, p *agentv1.ProxyRouteApplyParams) (*agentv1.ProxyRouteApplyResult, error) {
+// open — ключ помощника для пароля маршрута (на месте app в info — app_id маршрута).
+func (e *Env) ApplyRoutes(ctx context.Context, p *agentv1.ProxyRouteApplyParams, open *Opener) (*agentv1.ProxyRouteApplyResult, error) {
+	auths := make([]*BasicAuthRec, len(p.GetRoutes()))
+	for i, r := range p.GetRoutes() {
+		a, err := routeAuth(r, open.ForApp(r.GetAppId()))
+		if err != nil {
+			return nil, err
+		}
+		auths[i] = a
+	}
 	st, err := e.LoadProxy()
 	if err != nil {
 		return nil, err
@@ -359,8 +390,8 @@ func (e *Env) ApplyRoutes(ctx context.Context, p *agentv1.ProxyRouteApplyParams)
 		}
 	}
 	next := map[string][]RouteRec{}
-	for _, r := range p.GetRoutes() {
-		rec := RouteRec{Hosts: r.GetHosts(), Service: r.GetService(), RedirectTo: r.GetRedirectTo()}
+	for i, r := range p.GetRoutes() {
+		rec := RouteRec{Hosts: r.GetHosts(), Service: r.GetService(), RedirectTo: r.GetRedirectTo(), BasicAuth: auths[i]}
 		if rec.RedirectTo == "" {
 			rec.Dial = dials[r.GetAppId()+"/"+r.GetService()]
 		}

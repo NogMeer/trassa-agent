@@ -119,6 +119,16 @@ message ProxyRoute {
   string redirect_to = 4;
   // Для COMPOSE: порт сервиса в контейнере (deploy.compose.v2); 0 — container_port релиза.
   uint32 port = 5;
+  // Пароль на домен (proxy.basic_auth): HTTP Basic Auth в Caddy до проксирования и перенаправления.
+  RouteBasicAuth basic_auth = 6;
+}
+
+// HTTP Basic Auth маршрута. Пароль в открытом виде не передаётся: хеш bcrypt ($2a$/$2b$/$2y$) считает панель и
+// запечатывает ключом помощника (поле "basic_auth", в info на месте plan_id — app_id маршрута).
+message RouteBasicAuth {
+  // 1–64 символа, без ":", "{", "}" и управляющих.
+  string username = 1;
+  SealedSecret password_hash = 2;
 }
 
 // docker.ensure: Docker не ниже 28.0.0 (иначе DOCKER_TOO_OLD); чужой Docker не переустанавливается.

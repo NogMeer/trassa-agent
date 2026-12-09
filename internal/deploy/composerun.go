@@ -95,7 +95,7 @@ func (e *Env) composePorts(ctx context.Context, p *agentv1.DeployReleaseParams) 
 // releaseCompose — deploy.release с kind = COMPOSE: проверка → образы через Engine API → compose.json →
 // повторная проверка нормализованного вида → up --wait → проверка здоровья → маршруты. Сбой после up —
 // возврат прежнего compose.json (откат RELEASE); первого релиза — down без томов.
-func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.DeployReleaseResult, bool, error) {
+func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob, auths []*BasicAuthRec) (*agentv1.DeployReleaseResult, bool, error) {
 	p := j.Params
 	step := j.Step
 	if step == nil {
@@ -312,7 +312,7 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 		res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_SWITCH
 		return res, restore(), err
 	}
-	hash, err := e.composeRoutes(ctx, p, ports)
+	hash, err := e.composeRoutes(ctx, p, auths, ports)
 	if err != nil {
 		res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_SWITCH
 		return res, restore(), err
@@ -324,7 +324,7 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 			// Прежние контейнеры могли уже остановиться: возвращается прежний документ и маршруты на его порты.
 			res.FailedStep = agentv1.DeployStep_DEPLOY_STEP_STOP_OLD
 			rolled := restore()
-			if h, rerr := e.composeRoutes(context.WithoutCancel(ctx), p, prevPorts); rerr == nil {
+			if h, rerr := e.composeRoutes(context.WithoutCancel(ctx), p, auths, prevPorts); rerr == nil {
 				res.RoutesHash = h
 			}
 			return res, rolled, errors.New(clean(err.Error(), secrets))
@@ -349,11 +349,11 @@ func (e *Env) releaseCompose(ctx context.Context, j ReleaseJob) (*agentv1.Deploy
 }
 
 // composeRoutes — маршруты приложения на порты его сервисов.
-func (e *Env) composeRoutes(ctx context.Context, p *agentv1.DeployReleaseParams, ports map[string]int) (string, error) {
+func (e *Env) composeRoutes(ctx context.Context, p *agentv1.DeployReleaseParams, auths []*BasicAuthRec, ports map[string]int) (string, error) {
 	if len(p.GetRoutes()) == 0 {
 		return "", nil
 	}
-	_, _, hash, err := e.setAppRoutes(ctx, p.GetAppId(), appRoutes(p, func(svc string) string {
+	_, _, hash, err := e.setAppRoutes(ctx, p.GetAppId(), appRoutes(p, auths, func(svc string) string {
 		return "127.0.0.1:" + strconv.Itoa(ports[svc])
 	}))
 	return hash, err

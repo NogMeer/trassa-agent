@@ -999,4 +999,6 @@ var ExtraCapabilities = []string{
 	"deploy.build.local",
 	// Одноконтейнерный выкат подключается к общим сетям сервера (DeployReleaseParams.shared_networks).
 	"deploy.shared_networks",
+	// Пароль на домен: ProxyRoute.basic_auth (HTTP Basic Auth в Caddy, хеш bcrypt запечатан ключом помощника).
+	"proxy.basic_auth",
 }

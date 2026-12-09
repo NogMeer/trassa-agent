@@ -188,6 +188,9 @@ func checkRoutes(routes []*agentv1.ProxyRoute, app string) error {
 		if r.GetPort() > 65535 || (r.GetPort() != 0 && (r.GetService() == "" || r.GetRedirectTo() != "")) {
 			return errors.New("port: только у маршрута на сервис")
 		}
+		if a := r.GetBasicAuth(); a != nil && (!basicUserOK(a.GetUsername()) || len(a.GetPasswordHash().GetEncCt()) == 0) {
+			return errors.New("basic_auth: логин и запечатанный хеш")
+		}
 	}
 	// wildcard одного приложения не накрывает имя другого (*.example.com и a.example.com).
 	owner := map[string]string{}

@@ -110,7 +110,7 @@ func (e *Executor) applyRouteApply(ctx context.Context, r *run) *agentv1.Operati
 		state: rollback.State{Commands: [][]string{{filepath.Join(e.Paths.BinDir, "trassa-helper"), "proxy-sync"}}},
 		apply: func() error {
 			var err error
-			out, err = env.ApplyRoutes(ctx, r.body.GetParams().GetProxyRouteApply())
+			out, err = env.ApplyRoutes(ctx, r.body.GetParams().GetProxyRouteApply(), &deploy.Opener{Key: e.Secrets, Body: r.body})
 			return err
 		},
 		verify: func() error { return nil },
@@ -170,7 +170,7 @@ func (e *Executor) runRelease(ctx context.Context, r *run, p *agentv1.DeployRele
 	if fail != nil {
 		return fail
 	}
-	if e.Secrets == nil && (len(p.GetEnv()) > 0 || p.GetPullFrom() != nil) {
+	if e.Secrets == nil && (len(p.GetEnv()) > 0 || p.GetPullFrom() != nil || deploy.HasBasicAuth(p.GetRoutes())) {
 		return r.failed(CodeDeployUnavailable, "нет ключа секретов помощника")
 	}
 	ctx, cancel := context.WithDeadline(ctx, time.UnixMilli(p.GetDeadlineMs()))

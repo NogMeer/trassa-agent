@@ -202,7 +202,7 @@ func TestApplyRoutes(t *testing.T) {
 	}
 	t.Cleanup(func() { os.RemoveAll(root) })
 	e := &Env{Root: root, StateDir: filepath.Join(root, "state")}
-	if _, err := e.ApplyRoutes(context.Background(), &agentv1.ProxyRouteApplyParams{}); !errors.Is(err, ErrProxyMissing) {
+	if _, err := e.ApplyRoutes(context.Background(), &agentv1.ProxyRouteApplyParams{}, nil); !errors.Is(err, ErrProxyMissing) {
 		t.Fatalf("без прокси: %v", err)
 	}
 	fc := startCaddy(t, root)
@@ -214,11 +214,11 @@ func TestApplyRoutes(t *testing.T) {
 	base := RoutesHash(st)
 	// Чужая основа — DEPLOY_ROUTES_STALE, ничего не загружается.
 	if _, err := e.ApplyRoutes(context.Background(), &agentv1.ProxyRouteApplyParams{BaseHash: strings.Repeat("0", 64),
-		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"new.example.com"}}}}); !errors.Is(err, ErrRoutesStale) || len(fc.docs) != 0 {
+		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"new.example.com"}}}}, nil); !errors.Is(err, ErrRoutesStale) || len(fc.docs) != 0 {
 		t.Fatalf("устаревшая основа: %v", err)
 	}
 	res, err := e.ApplyRoutes(context.Background(), &agentv1.ProxyRouteApplyParams{BaseHash: base,
-		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"new.example.com"}}}})
+		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"new.example.com"}}}}, nil)
 	if err != nil || res.GetRoutesHash() == base {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -232,7 +232,7 @@ func TestApplyRoutes(t *testing.T) {
 	fc.code = http.StatusBadRequest
 	st2, _ := e.LoadProxy()
 	if _, err := e.ApplyRoutes(context.Background(), &agentv1.ProxyRouteApplyParams{BaseHash: RoutesHash(st2),
-		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"third.example.com"}}}}); !errors.Is(err, ErrProxyPort) {
+		Routes: []*agentv1.ProxyRoute{{AppId: app1, Hosts: []string{"third.example.com"}}}}, nil); !errors.Is(err, ErrProxyPort) {
 		t.Fatalf("занятый порт: %v", err)
 	}
 	if st3, _ := e.LoadProxy(); RoutesHash(st3) != res.GetRoutesHash() {
