@@ -357,6 +357,8 @@ message DeployInspectResult {
   string buildx_version = 4;
   string proxy_version = 5;
   repeated CertStatus certs = 6;
+  // Хэш маршрутов прокси (RoutesHash): после DEPLOY_ROUTES_STALE панель берёт base_hash отсюда, а не ждёт релиза.
+  string routes_hash = 7;
 }
 
 message DeployRemoveResult {

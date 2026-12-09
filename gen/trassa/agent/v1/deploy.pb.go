@@ -2610,8 +2610,10 @@ type DeployInspectResult struct {
 	BuildxVersion  string                 `protobuf:"bytes,4,opt,name=buildx_version,json=buildxVersion,proto3" json:"buildx_version,omitempty"`
 	ProxyVersion   string                 `protobuf:"bytes,5,opt,name=proxy_version,json=proxyVersion,proto3" json:"proxy_version,omitempty"`
 	Certs          []*CertStatus          `protobuf:"bytes,6,rep,name=certs,proto3" json:"certs,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Хэш маршрутов прокси (RoutesHash): после DEPLOY_ROUTES_STALE панель берёт base_hash отсюда, а не ждёт релиза.
+	RoutesHash    string `protobuf:"bytes,7,opt,name=routes_hash,json=routesHash,proto3" json:"routes_hash,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeployInspectResult) Reset() {
@@ -2684,6 +2686,13 @@ func (x *DeployInspectResult) GetCerts() []*CertStatus {
 		return x.Certs
 	}
 	return nil
+}
+
+func (x *DeployInspectResult) GetRoutesHash() string {
+	if x != nil {
+		return x.RoutesHash
+	}
+	return ""
 }
 
 type DeployRemoveResult struct {
@@ -3172,14 +3181,16 @@ const file_trassa_agent_v1_deploy_proto_rawDesc = "" +
 	"disk_bytes\x18\x05 \x01(\x04R\tdiskBytes\x12\x14\n" +
 	"\x05drift\x18\x06 \x01(\bR\x05drift\x12!\n" +
 	"\fdrift_reason\x18\a \x01(\tR\vdriftReason\x12\x16\n" +
-	"\x06images\x18\b \x03(\tR\x06images\"\x95\x02\n" +
+	"\x06images\x18\b \x03(\tR\x06images\"\xb6\x02\n" +
 	"\x13DeployInspectResult\x12/\n" +
 	"\x04apps\x18\x01 \x03(\v2\x1b.trassa.agent.v1.AppRuntimeR\x04apps\x12%\n" +
 	"\x0edocker_version\x18\x02 \x01(\tR\rdockerVersion\x12'\n" +
 	"\x0fcompose_version\x18\x03 \x01(\tR\x0ecomposeVersion\x12%\n" +
 	"\x0ebuildx_version\x18\x04 \x01(\tR\rbuildxVersion\x12#\n" +
 	"\rproxy_version\x18\x05 \x01(\tR\fproxyVersion\x121\n" +
-	"\x05certs\x18\x06 \x03(\v2\x1b.trassa.agent.v1.CertStatusR\x05certs\"\xb4\x01\n" +
+	"\x05certs\x18\x06 \x03(\v2\x1b.trassa.agent.v1.CertStatusR\x05certs\x12\x1f\n" +
+	"\vroutes_hash\x18\a \x01(\tR\n" +
+	"routesHash\"\xb4\x01\n" +
 	"\x12DeployRemoveResult\x12-\n" +
 	"\x12removed_containers\x18\x01 \x01(\rR\x11removedContainers\x12%\n" +
 	"\x0eremoved_images\x18\x02 \x01(\rR\rremovedImages\x12'\n" +

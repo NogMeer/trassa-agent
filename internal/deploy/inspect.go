@@ -86,6 +86,7 @@ func (e *Env) Inspect(ctx context.Context, app string) (*agentv1.DeployInspectRe
 	if st, err := e.LoadProxy(); err == nil {
 		res.ProxyVersion = st.Version
 		res.Certs = e.certs(st)
+		res.RoutesHash = RoutesHash(st)
 	}
 	byApp := map[string]*agentv1.AppRuntime{}
 	for _, c := range cs {
